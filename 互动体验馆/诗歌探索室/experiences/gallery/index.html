@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tintenblatt — Neun Gedichte</title>
+<link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
+<link rel="preconnect" href="https://media.doubao.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}
+</script>
+<style>
+/* ============================================================
+   0 · Grundlage
+   ============================================================ */
+:root{
+  --wall:#E9D9BB; --plaster:#E3D0AC; --floor:#B08A5E;
+  --ink:#2A2419; --ink-60:rgba(42,36,25,.62); --ink-35:rgba(42,36,25,.35); --ink-15:rgba(42,36,25,.15);
+  --paper:#FBF6E9; --sheet:#F8F1E0; --sheet-rule:rgba(150,120,70,.055); --sheet-edge:rgba(42,36,25,.12);
+  --page:#F3E9D4; --vermilion:#A33B2B; --gold:#9C7B3F; --chip-on:#EFE0C2; --switch-on:#2A2419;
+  --display:"EB Garamond","EB Garamond Fallback",Garamond,"Times New Roman",serif;
+  --serif:"EB Garamond",Garamond,Georgia,serif;
+  --zhs:"Noto Serif SC","Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
+  --mono:"Avenir Next","Helvetica Neue",Arial,sans-serif;
+  --number:"Avenir Next","Helvetica Neue",Arial,sans-serif;
+  --cn-title:"Noto Serif SC","Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
+  --u:min(100vw / 1440, 100vh / 900);
+  --w:calc(100vw / 1440);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;overflow:hidden;margin:0;background:var(--wall);color:var(--ink);-webkit-font-smoothing:antialiased}
+body{font-family:var(--serif);font-size:16px}
+button{appearance:none;-webkit-appearance:none;border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0;margin:0;text-align:inherit}
+a{text-decoration:none;color:inherit}
+h1,h2,h3,p,blockquote,figure{margin:0}
+::selection{background:var(--chip-on)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+svg{display:block}
+
+/* ============================================================
+   2 · Galerie / WebGL
+   ============================================================ */
+#gallery{position:fixed;inset:0;touch-action:none;cursor:grab;background:var(--wall)}
+#gallery.dragging{cursor:grabbing}
+#gallery.hot{cursor:pointer}
+#gl{position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block;opacity:0;
+  pointer-events:none;background:transparent;transition:opacity .32s ease}
+#gallery.ready3d #gl{opacity:1}
+#gallery.context-lost #gl{opacity:0;transition:none}
+#veil{position:absolute;inset:0;z-index:2;background:var(--wall);opacity:1;transition:opacity .65s ease;pointer-events:none}
+#gallery.no3d{touch-action:pan-x;background:
+  radial-gradient(120% 90% at 30% 40%, #EFDFC2 0%, #E8D6B4 55%, #DCC79F 100%),
+  linear-gradient(#E9D9BB,#E9D9BB)}
+#gallery.no3d #gl{opacity:0}
+
+/* Rückfall ohne WebGL: die neun Blätter hängen als streifenförmige Wand */
+#fb{position:absolute;inset:0;z-index:0;display:block;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent 0,#000 7vw,#000 calc(100% - 7vw),transparent 100%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7vw,#000 calc(100% - 7vw),transparent 100%)}
+#fb::-webkit-scrollbar{display:none}
+#gallery.no3d #fb{pointer-events:auto;touch-action:pan-x}
+#gallery.ready3d #fb{visibility:hidden;transition:visibility 0s linear .32s}
+#fb .fbrow{display:flex;gap:4.2vmin;align-items:center;height:100%;padding:0 9vmin;box-sizing:border-box;width:max-content}
+#fb .fbimg{flex:none;height:min(62vh,540px);aspect-ratio:1080/1460;background-size:100% 100%;
+  box-shadow:0 1px 2px rgba(60,45,20,.18),0 12px 28px rgba(60,45,20,.16);
+  outline:1px solid rgba(42,36,25,.09);outline-offset:-1px;cursor:pointer;
+  transition:transform .55s cubic-bezier(.2,.75,.2,1),box-shadow .55s ease}
+#fb .fbimg:hover,#fb .fbimg:focus-visible{transform:translateY(-9px) scale(1.015);
+  box-shadow:0 2px 4px rgba(60,45,20,.2),0 26px 48px rgba(60,45,20,.2)}
+@media (max-width:700px){#fb .fbimg{height:min(56vh,440px)}}
+
+/* ============================================================
+   3 · Galerie-UI
+   ============================================================ */
+.scrim{
+  position:fixed;inset:0;z-index:12;pointer-events:none;opacity:0;
+  transition:opacity .7s cubic-bezier(.3,.7,.2,1);
+  background:radial-gradient(circle var(--fr,340px) at var(--fx,50%) var(--fy,50%),
+    rgba(26,19,11,0) 0,rgba(26,19,11,0) 58%,rgba(26,19,11,.20) 88%,rgba(26,19,11,.32) 100%);
+}
+.scrim.on{opacity:1}
+.gui{position:fixed;inset:0;z-index:20;pointer-events:none;transition:opacity .3s ease,visibility .3s}
+.gui.hide{opacity:0;visibility:hidden}
+.gui > *{pointer-events:auto}
+.arrows{position:absolute;left:calc(27 * var(--u));top:calc(262 * var(--u));display:flex;flex-direction:column;gap:calc(10 * var(--u))}
+.arw{
+  width:max(34px,calc(50 * var(--u)));height:max(34px,calc(50 * var(--u)));border-radius:50%;
+  border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;
+  transition:background .25s ease,color .25s ease,border-color .25s ease;
+}
+.arw svg{width:max(16px,calc(20 * var(--u)));height:max(16px,calc(20 * var(--u)));stroke-width:1.4}
+.arw:hover{background:var(--ink);border-color:var(--ink);color:var(--wall)}
+.hint{
+  position:absolute;right:calc(27 * var(--u));bottom:calc(229 * var(--u));
+  text-align:right;font-family:var(--mono);font-size:max(10px,calc(10 * var(--u)));
+  letter-spacing:.12em;line-height:1.65;text-transform:uppercase;color:var(--ink);
+}
+.hint .mask{display:block;overflow:hidden}
+.seg{
+  position:absolute;right:calc(29 * var(--u));bottom:calc(174 * var(--u));
+  display:inline-flex;gap:calc(2 * var(--u));padding:calc(2 * var(--u));
+  border:1px solid var(--ink-35);border-radius:99px;
+}
+.seg button{
+  font-family:var(--zhs);font-size:max(10px,calc(11 * var(--u)));letter-spacing:.16em;
+  height:max(22px,calc(22 * var(--u)));padding:0 calc(15 * var(--u)) 0 calc(19 * var(--u));border-radius:99px;
+  transition:background .25s ease,color .25s ease;
+}
+.seg button.on{background:var(--ink);color:var(--wall)}
+.floorhint{
+  position:absolute;left:50%;bottom:calc(40 * var(--u));transform:translateX(-50%);
+  font-family:var(--zhs);font-size:max(11px,calc(13 * var(--u)));letter-spacing:.16em;
+  color:rgba(42,36,25,.86);white-space:nowrap;opacity:1;transition:opacity .4s ease;
+}
+.gui > .floorhint{pointer-events:none}
+.gui.focused .floorhint{opacity:0}
+.titleblock{position:absolute;left:calc(25 * var(--u));bottom:calc(30 * var(--u))}
+.kicker{
+  font-family:var(--mono);font-size:max(11px,calc(11.5 * var(--u)));letter-spacing:.14em;
+  width:max-content;margin:0 0 calc(10 * var(--u)) calc(3 * var(--u));text-transform:uppercase;
+}
+.h1wrap{overflow:hidden;display:block}
+h1{
+  font-family:var(--display);font-weight:500;font-size:calc(150 * var(--u));line-height:.94;
+  letter-spacing:.01em;white-space:nowrap;transform:scaleX(.9);transform-origin:bottom left;
+  padding-top:.08em;
+}
+h1 .br{display:none}
+.allnine{
+  position:absolute;left:calc(904 * var(--u));bottom:0;
+  font-family:var(--mono);font-size:max(10px,calc(11 * var(--u)));letter-spacing:.12em;
+  border-bottom:1px solid var(--ink);padding-bottom:calc(2 * var(--u));margin-bottom:calc(9 * var(--u));
+  text-transform:uppercase;white-space:nowrap;
+}
+.mask{overflow:hidden}
+.rise{display:block;transform:translateY(105%)}
+
+/* ============================================================
+   4 · Schwebe-Label
+   ============================================================ */
+#float{
+  position:fixed;left:0;top:0;z-index:21;pointer-events:none;
+  background:#241F17;color:#FBF6E9;font-family:var(--mono);
+  font-size:max(10px,calc(10 * var(--u)));letter-spacing:.14em;
+  padding:calc(7 * var(--u)) calc(13 * var(--u));border-radius:99px;
+  opacity:0;transition:opacity .12s ease;transform:translate(-50%,-50%);white-space:nowrap;
+}
+#float.on{opacity:1}
+
+/* ============================================================
+   5 · Blatt als Seite
+   ============================================================ */
+.card{width:calc(168 * var(--w));flex:0 0 auto}
+.card .ci{
+  width:100%;aspect-ratio:3/4;background-size:100% 100%;background-repeat:no-repeat;background-color:#EADCC2;
+  box-shadow:0 0 0 calc(7 * var(--w)) #F2E7CE;
+  transition:transform .35s cubic-bezier(.2,.7,.2,1);
+}
+.card:hover .ci{transform:translateY(calc(-4 * var(--w)))}
+.card .ct{font-weight:500;font-size:max(11px,calc(14 * var(--w)));line-height:1.25;margin-top:calc(18 * var(--w))}
+.card .ca{font-style:italic;font-size:max(11px,calc(13.5 * var(--w)));color:var(--ink-60);margin-top:calc(3 * var(--w))}
+.card .cn{font-family:var(--mono);font-size:max(10px,calc(11 * var(--w)));color:var(--ink-60);margin-top:calc(6 * var(--w));letter-spacing:.06em}
+
+/* Fallblatt */
+.flyer{position:fixed;z-index:35;background-size:100% 100%;background-repeat:no-repeat;pointer-events:none;transform-origin:top left}
+
+/* ============================================================
+   6 · Liste
+   ============================================================ */
+#list{
+  position:fixed;inset:0;z-index:14;background:var(--page);overflow-y:auto;
+  padding:calc(56 * var(--w)) calc(48 * var(--w)) calc(80 * var(--w));
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .26s ease,visibility 0s linear .26s;
+}
+#list.open{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+#list h2{font-family:var(--display);font-weight:500;font-size:calc(42 * var(--w));line-height:1.06;letter-spacing:.015em;padding-top:.02em;margin-bottom:calc(46 * var(--w))}
+#list .grid{display:flex;flex-wrap:wrap;gap:calc(46 * var(--w))}
+
+/* ============================================================
+   7 · Gedichtblatt (aside)
+   ============================================================ */
+.sheet{
+  position:fixed;top:0;right:0;height:100%;width:100vw;z-index:40;
+  background:var(--sheet);
+  transform:translateY(9px);opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .27s ease,transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s linear .32s;
+  padding:clamp(22px,3.2vh,42px) 0 clamp(12px,2vh,24px);
+  display:flex;flex-direction:column;align-items:center;isolation:isolate;
+}
+.sheet.open{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+.sheet::before{
+  content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+  background-image:repeating-linear-gradient(to bottom,var(--sheet-rule) 0 1px,transparent 1px 5px);
+  opacity:.6;
+}
+.sheet::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:var(--fiber,none);background-repeat:repeat;
+  opacity:.35;
+}
+.sh-head{display:flex;align-items:center;gap:calc(12 * var(--w));flex:0 0 auto}
+.sh-head .no{
+  font-family:var(--mono);font-size:max(10px,calc(10 * var(--w)));letter-spacing:.18em;
+  text-transform:uppercase;color:var(--ink-60);margin-right:auto;white-space:nowrap;
+}
+.sh-close{width:max(24px,calc(30 * var(--w)));height:max(24px,calc(30 * var(--w)));display:flex;align-items:center;justify-content:center;transition:color .2s}
+.sh-close:hover{color:var(--vermilion)}
+.sh-close svg{width:calc(14 * var(--w));height:calc(14 * var(--w));min-width:12px;min-height:12px;stroke-width:1.5}
+.sh-head,.sh-title,.sh-author,.sh-author-zh,.sh-scroll,.sh-foot{width:min(calc(1060 * var(--w)),92vw);flex:0 0 auto}
+.sh-title{margin-top:calc(30 * var(--w));font-family:var(--display);font-weight:500;font-size:calc(48 * var(--w));line-height:1.06;letter-spacing:.012em;padding-top:.03em}
+.sh-title .zh{
+  display:block;font-family:var(--zhs);font-weight:500;font-size:calc(25 * var(--w));
+  letter-spacing:.14em;line-height:1.45;margin-top:calc(12 * var(--w));padding-top:.02em;
+}
+.sh-author{margin-top:calc(14 * var(--w));color:var(--ink-60);font-style:italic;font-size:calc(17 * var(--w))}
+.sh-author-zh{margin-top:calc(4 * var(--w));color:var(--ink-60);font-family:var(--zhs);font-size:calc(14 * var(--w));letter-spacing:.04em}
+.sh-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:calc(30 * var(--w));overscroll-behavior:contain;scrollbar-width:thin}
+.sh-body{
+  position:relative;min-height:100%;padding-bottom:calc(30 * var(--w));
+}
+/* zwei Sprachen, eine feine Naht */
+.pairs{position:relative;--pairgap:clamp(26px,3.4vw,64px)}
+.pairs::before{
+  content:"";position:absolute;left:50%;top:2px;bottom:2px;width:1px;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(42,36,25,0),rgba(42,36,25,.19) 6%,rgba(42,36,25,.19) 94%,rgba(42,36,25,0));
+}
+.row{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--pairgap);align-items:start;margin:0 0 calc(30 * var(--w))}
+.row:last-child{margin-bottom:0}
+.row .de{
+  font-family:var(--serif);font-size:var(--fs-de);line-height:1.72;
+  font-feature-settings:"liga" 1;hyphens:auto;-webkit-hyphens:auto;text-wrap:pretty;
+}
+.row .zh{
+  font-family:var(--zhs);font-size:var(--fs-zh);line-height:1.98;
+  letter-spacing:.01em;text-spacing-trim:trim-start;
+}
+.line{display:block}
+.backbtn{
+  display:inline-flex;align-items:center;justify-content:center;gap:12px;
+  min-height:42px;padding:10px 18px 10px 15px;
+  border:1px solid #A99472;border-radius:4px;
+  background:#FBF5E6;color:#57452D;box-shadow:inset 0 0 0 2px #F7EBD7,0 2px 5px rgba(61,43,22,.06);
+  font-family:var(--cn-title);font-weight:500;font-size:clamp(13px,1.05vw,17px);
+  letter-spacing:.12em;white-space:nowrap;text-align:center;
+  transition:background .24s ease,border-color .24s ease,color .24s ease,box-shadow .24s ease,transform .24s ease;
+}
+.backbtn .back-arrow{display:block;font-family:Georgia,serif;font-size:22px;line-height:1;letter-spacing:0;
+  transition:transform .27s cubic-bezier(.2,.75,.2,1)}
+@media (hover:hover) and (pointer:fine){
+  .backbtn:hover{background:#EEE0C7;color:#392B19;border-color:#8B6B42;transform:translateY(-2px);
+    box-shadow:inset 0 0 0 2px rgba(251,245,230,.66),0 6px 15px rgba(61,43,22,.13)}
+  .backbtn:hover .back-arrow{transform:translateX(-4px)}
+}
+.backbtn:active{transform:translateY(0);background:#E6D2B1}
+.backbtn:focus-visible{outline:2px solid #96744A;outline-offset:4px}
+.list-head{margin-bottom:clamp(28px,3.1vw,52px)}
+.list-head .backbtn{margin-bottom:clamp(18px,1.8vw,32px)}
+#list .list-head h2{margin:0;font-family:var(--cn-title);font-weight:500;
+  font-size:clamp(30px,3vw,56px);line-height:1.35;letter-spacing:.14em;color:var(--ink)}
+.sh-head .backbtn{flex:none}
+.sh-head .no{margin-left:auto;margin-right:0;letter-spacing:.12em;font-size:clamp(13px,1.05vw,16px)}
+.card .cn,.sh-head .no,.pager,.pager button,.zoom,.zoom button,.zoom .v,.pal li span{
+  font-family:var(--number);font-variant-numeric:lining-nums tabular-nums;
+  font-feature-settings:"lnum" 1,"tnum" 1,"zero" 0;
+}
+.pager #shNum,.zoom .v{letter-spacing:.06em}
+.sh-foot{
+  flex:0 0 auto;border-top:1px solid var(--ink-15);padding-top:calc(16 * var(--w));
+  margin-top:calc(18 * var(--w));display:flex;align-items:center;justify-content:space-between;gap:calc(10 * var(--w));
+}
+.pager{display:flex;align-items:center;gap:calc(2 * var(--w));font-family:var(--mono);font-size:max(11px,calc(11 * var(--w)))}
+.pager button{
+  width:calc(32 * var(--w));min-width:24px;height:calc(32 * var(--w));min-height:24px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-family:var(--mono);
+  font-size:max(11px,calc(11 * var(--w)));transition:color .2s
+}
+.pager #shNum{display:inline-flex;align-items:center;justify-content:center;min-width:5.5em;padding:0 calc(4 * var(--w));white-space:nowrap;font-weight:500}
+.pager button:hover{color:var(--vermilion)}
+.zoom{display:flex;align-items:center;gap:calc(6 * var(--w));font-family:var(--mono);font-size:max(11px,calc(11 * var(--w)))}
+.zoom button{
+  width:max(24px,calc(26 * var(--w)));height:max(24px,calc(26 * var(--w)));min-width:24px;min-height:24px;
+  border:1px solid var(--ink-15);border-radius:2px;display:flex;align-items:center;justify-content:center;
+  transition:border-color .2s
+}
+.zoom button:hover{border-color:var(--ink-60)}
+.zoom .v{min-width:calc(34 * var(--w));text-align:center;letter-spacing:.02em}
+
+/* ============================================================
+   8 · Palette & Hinweis
+   ============================================================ */
+#palette{
+  position:fixed;inset:0;z-index:60;background:rgba(42,36,25,.28);
+  display:flex;align-items:flex-start;justify-content:center;padding-top:12vh;
+  opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;
+}
+#palette.on{opacity:1;visibility:visible}
+.pal{width:min(560px,86vw);background:var(--page);border:1px solid var(--ink-15);box-shadow:0 24px 60px rgba(42,36,25,.25);padding:18px}
+.pal input{
+  width:100%;border:0;border-bottom:1px solid var(--ink-35);background:transparent;
+  font-family:var(--serif);font-size:19px;color:var(--ink);padding:6px 2px 10px;outline:none;
+}
+.pal ul{list-style:none;margin:10px 0 0;padding:0;max-height:44vh;overflow:auto}
+.pal li{padding:9px 8px;cursor:pointer;border-radius:2px;display:flex;gap:10px;align-items:baseline}
+.pal li:hover,.pal li.sel{background:var(--chip-on)}
+.pal li b{font-weight:500;font-size:15px}
+.pal li span{font-family:var(--mono);font-size:10px;color:var(--ink-60);letter-spacing:.08em}
+#toast{
+  position:fixed;left:50%;bottom:48px;transform:translateX(-50%) translateY(10px);z-index:70;
+  background:#241F17;color:#FBF6E9;font-family:var(--mono);font-size:11px;letter-spacing:.1em;
+  padding:10px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ============================================================
+   9 · Kleine Bildschirme
+   ============================================================ */
+@media (max-width:819px),(orientation:portrait) and (max-width:1100px),(orientation:landscape) and (max-height:500px){
+  :root{--u:1px;--w:1px}
+  .hint{
+    top:62px;bottom:auto;left:16px;right:16px;text-align:left;
+    font-size:11px;letter-spacing:.08em;line-height:1.7;
+  }
+  .titleblock{left:14px;bottom:100px}
+  .kicker{font-size:11px;margin:0 0 8px 0}
+  h1{font-size:min(20vw,17vh);line-height:.9;white-space:normal;transform:none;width:max-content;max-width:calc(100vw - 28px)}
+  h1 .br{display:block}
+  .allnine{position:static;display:inline-block;margin:12px 0 0;font-size:10px;width:max-content}
+  .arrows{left:16px;top:auto;bottom:24px;flex-direction:row;gap:10px}
+  .arw{width:44px;height:44px}
+  .arw svg{width:18px;height:18px}
+  .seg{right:16px;bottom:30px;left:auto}
+  .seg button{height:26px;padding:0 13px 0 16px;font-size:11px}
+  .floorhint{bottom:86px;font-size:11px;letter-spacing:.1em;white-space:normal;width:calc(100vw - 40px);text-align:center}
+
+  .card{width:150px;scroll-snap-align:start}
+  .card .ct{font-size:12px;margin-top:14px}
+  .card .ca{font-size:11.5px}
+  .card .cn{font-size:10px}
+
+  #list{padding:44px 20px 60px}
+  #list h2{font-size:28px;margin-bottom:26px}
+  #list .grid{display:grid;grid-template-columns:1fr 1fr;gap:26px 18px}
+  #list .card{width:100%}
+
+  .sheet{width:100vw;padding:18px 0 12px}
+  .sh-head,.sh-title,.sh-author,.sh-author-zh,.sh-scroll,.sh-foot{width:min(calc(100vw - 40px),560px)}
+  .sh-head .no{font-size:10px}
+  .sh-title{font-size:30px;margin-top:16px}
+  .sh-title .zh{font-size:19px;margin-top:8px;letter-spacing:.12em}
+  .sh-author{font-size:14px;margin-top:8px}
+  .sh-author-zh{font-size:12px}
+  .sh-scroll{margin-top:20px}
+  .row{grid-template-columns:1fr;column-gap:0;margin-bottom:26px}
+  .pairs::before{display:none}
+  .row .zh{border-top:1px solid rgba(42,36,25,.10);margin-top:12px;padding-top:12px}
+  .backbtn{min-height:40px;padding:9px 13px;gap:9px;font-size:13px}
+  .sh-head{gap:10px}
+  .sh-head .no{font-size:12px}
+  .list-head .backbtn{margin-bottom:18px}
+  #list .list-head h2{font-size:30px}
+  .list-head{margin-bottom:28px}
+  .sh-foot{flex-wrap:wrap;justify-content:flex-start;gap:8px;padding-top:14px}
+  .pager{font-size:11px}
+  .pager button{width:30px;min-width:30px;height:30px}
+  .zoom{margin-left:auto;font-size:11px}
+  .zoom button{width:26px;height:26px;min-width:26px;min-height:26px}
+  .sh-body{padding-bottom:24px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .floorhint{display:none}
+  h1{font-size:min(11vw,24vh);white-space:nowrap}
+  h1 .br{display:none}
+  .titleblock{bottom:18px}
+  .allnine{margin-top:8px}
+  .hint{display:none}
+  .arrows{left:auto;right:16px;bottom:76px;top:auto;flex-direction:row}
+  .seg{right:16px;left:auto;bottom:auto;top:60px}
+  .arw{width:40px;height:40px}
+}
+@media (min-width:820px) and (max-aspect-ratio:1/1){
+  h1{font-size:calc(132 * var(--u))}
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important;animation:none !important;scroll-behavior:auto !important}
+  .rise{transform:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Navigation ===== -->
+
+<!-- ===== Galerie ===== -->
+<main id="gallery" aria-label="Galerie">
+  <canvas id="gl"></canvas>
+  <div id="veil"></div>
+  <div id="fb" aria-hidden="true" inert></div>
+</main>
+
+<!-- ===== Galerie-UI ===== -->
+<div class="gui" id="gui">
+  <div class="arrows">
+    <button class="arw" id="prev" type="button" aria-label="Vorheriges Blatt">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
+    </button>
+    <button class="arw" id="next" type="button" aria-label="Nächstes Blatt">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+    </button>
+  </div>
+  <div class="seg" role="tablist" aria-label="Ansicht">
+    <button type="button" data-view="gallery" class="on" role="tab" aria-selected="true">版画</button>
+    <button type="button" data-view="list" role="tab" aria-selected="false">诗歌</button>
+  </div>
+  <p class="floorhint" id="floorhint">挑选一幅你喜欢的画，查看对应的诗歌</p>
+</div>
+
+
+<!-- ===== Liste ===== -->
+<section id="list" aria-hidden="true" aria-label="九幅诗画" inert>
+  <header class="list-head">
+    <button class="backbtn" id="backList" type="button" lang="zh-Hans"><span class="back-arrow" aria-hidden="true">←</span><span>返回画廊</span></button>
+    <h2 lang="zh-Hans">九幅诗画</h2>
+  </header>
+  <div class="grid" id="listGrid"></div>
+</section>
+
+<!-- ===== Gedichtblatt ===== -->
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+
+<aside class="sheet" id="sheet" role="complementary" aria-label="Gedichtblatt" aria-hidden="true" inert>
+  <div class="sh-head">
+    <button class="backbtn" id="backGal" type="button" lang="zh-Hans"><span class="back-arrow" aria-hidden="true">←</span><span>返回画廊</span></button>
+    <span class="no" id="shNo">No. 01</span>
+    <button class="sh-close" id="shClose" type="button" aria-label="Blatt schließen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+    </button>
+  </div>
+  <h2 class="sh-title"><span id="shTitleDe">Vor der Predigt</span><span class="zh" id="shTitleZh">布道之前</span></h2>
+  <div class="sh-author" id="shAuthor"></div>
+  <div class="sh-author-zh" id="shAuthorZh"></div>
+  <div class="sh-scroll">
+    <div class="sh-body" id="shBody">
+      <div class="pairs" id="shPairs"></div>
+    </div>
+  </div>
+  <div class="sh-foot">
+    <div class="pager">
+      <button type="button" id="shPrev" aria-label="Vorheriges Gedicht">‹</button>
+      <span id="shNum" aria-label="诗歌序号" aria-live="polite">01 / 09</span>
+      <button type="button" id="shNext" aria-label="Nächstes Gedicht">›</button>
+    </div>
+    <div class="zoom">
+      <button type="button" id="fsMinus" aria-label="Kleiner">A−</button>
+      <span class="v" id="fsVal">15.5</span>
+      <button type="button" id="fsPlus" aria-label="Größer">A+</button>
+    </div>
+  </div>
+</aside>
+
+<!-- ===== Palette ===== -->
+<div id="palette" aria-hidden="true">
+  <div class="pal" role="dialog" aria-label="Suchen">
+    <input id="pq" type="text" placeholder="Suchen…" autocomplete="off" spellcheck="false">
+    <ul id="pres"></ul>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+/* ============================================================
+   Tintenblatt — Neun Gedichte
+   Ein einzelnes Dokument: Daten, Laufschrift, WebGL-Gang, Blatt.
+   ============================================================ */
+
+/* ---------- 0 · Daten ---------- */
+const POEMS = [
+{
+  no:0, title:"Vor der Predigt", titleZh:"布道之前",
+  author:"Johann Christoph Gottsched", authorZh:"戈特谢德，约翰·克里斯托夫",
+  life:"1700–1766", year:1733, incipit:"Zwar muß ich erstlich hier",
+  stanzas:[
+    ["Zwar muß ich erstlich hier","Des süßen Anblicks wegen,","Und für des Himmels Kronenzier,","Das grobe Kleid der Sünden niederlegen."],
+    ["Ich weis, daß dieses Fleisch und Blut","Gemeiniglich sehr wehe thut.","Allein getrost!","Es muß einmal gestorben seyn,","Und unser Grab schließt uns nicht ewig ein."]
+  ],
+  stanzasZh:[
+    ["虽说我须在此停留，","为了那甜蜜的景象，","也为天上冠冕的荣光，","先卸下罪愆这身粗陋衣裳。"],
+    ["我深知这血肉之躯","向来叫人痛苦难当。","但别怕！","它终有一死，","而我们的坟墓也不会将我们永世封存。"]
+  ],
+  note:"Vor der Predigt legt der Geistliche das grobe Kleid der Sünden ab — Gottscheds frühes Gedicht hält selbst eine kleine Predigt.",
+  bio:"Johann Christoph Gottsched (1700–1766), Dichter, Übersetzer und Sprachreformer, geboren in Juditten bei Königsberg, gestorben in Leipzig."
+},
+{
+  no:1, title:"Des Schäfers Liebeswerbung", titleZh:"牧人的求爱",
+  author:"Gottfried August Bürger", authorZh:"毕尔格，戈特弗里德·奥古斯特",
+  life:"1747–1794", year:1778, incipit:"Kom, bis mein Liebchen, bis mein Weib!",
+  stanzas:[
+    ["Kom, bis mein Liebchen, bis mein Weib!","Und fodre Lust und Zeitvertreib,","So oft und viel dein Herz begehrt,","Und Garten, Flur, und Hain gewärt."],
+    ["Bald wollen wir von freien Höhn","Rund um die Heerden weiden sehn,","Und sehn der Lämmer Frölichkeit,","Und junger Stiere Hörnerstreit;"]
+  ],
+  stanzasZh:[
+    ["来吧，我的心上人，我的妻子！","来寻欢作乐、消磨时光，","随你心意要多少有多少，","花园、原野和林丘都已备好。"],
+    ["不久我们便从高处","俯瞰四下放牧的羊群，","看羊羔嬉戏喧闹，","看年轻公牛顶角相争。"]
+  ],
+  note:"Bürgers Schäfer wirbt nicht mit Schmeichelei, sondern mit Garten, Flur und Hain — die Liebe als offene Landschaft.",
+  bio:"Gottfried August Bürger (1747–1794), Lyriker und Balladendichter, geboren in Molmerswende, gestorben in Göttingen."
+},
+{
+  no:2, title:"Todesgedanken", titleZh:"死亡之思",
+  author:"Friedrich von Matthisson", authorZh:"马蒂松，弗里德里希·冯",
+  life:"1761–1831", year:1777, incipit:"Ruht mein Leib in Gottes Erde",
+  stanzas:[
+    ["Ruht mein Leib in Gottes Erde,","Wo ich auferstehen werde,","Unter Moder, Nacht und Graus","Von dem Lebenskampfe aus:"],
+    ["Dann wird hin ins bessre Leben,","Lichtumstralt, mein Geist entschweben,","Sich des Anschauns Gottes freun,","Hochbeglükt auf ewig sein!"],
+    ["Jede bange Trauerklage,","Jedes Leiden düstrer Tage","Schwindet dort vor meinem Blik","Dann auf immerdar zurük!"],
+    ["Freuden harren des Verklärten,","Die du, Gott, dem Kampfbewährten,","Von Begin bereitet hast,","Freuden, die kein Geist umfaßt!"],
+    ["Drum, mein Herz, laß ab zu weinen:","Heute kann die Stund' erscheinen,","Die mich zu der Todesgruft","Auf Jehova's Winken ruft!"]
+  ],
+  stanzasZh:[
+    ["若我的躯体归于上帝的泥土，","在那里我终将复活，","在腐朽、幽暗与惊惧之中，","挣脱此生的搏斗："],
+    ["那时便去往更好的生命，","身披光辉，我的灵魂飞升，","得见上帝，满心欢喜，","永远幸福无边！"],
+    ["每一句忧惧的哀吟，","每一段阴郁时日的苦痛，","在我眼前都将消散，","从此永不再回返！"],
+    ["喜乐等候着得蒙荣光的人，","那是你，上帝，为久经考验者","从起初便已预备，","是任何心灵都无法揣度的喜乐！"],
+    ["所以，我的心，莫再哭泣：","时辰今日便可降临，","随耶和华的召唤，","引我走向墓穴。"]
+  ],
+  note:"Strophe für Strophe nimmt das Gedicht dem Tod den Schrecken: der Leib ruht in Gottes Erde, der Geist geht ins bessere Leben.",
+  bio:"Friedrich von Matthisson (1761–1831), Lyriker und Reiseschriftsteller, geboren in Hohendodeleben, gestorben in Wörlitz."
+},
+{
+  no:3, title:"Es war einmal ein Junggesell", titleZh:"从前有个单身汉",
+  author:"Ludwig Tieck", authorZh:"蒂克，路德维希",
+  life:"1773–1853", year:1813, incipit:"Es war einmal ein Junggesell",
+  stanzas:[
+    ["Es war einmal ein Junggesell,","Der thät hin fischen gehn,","Die Wasser schienen klar und hell,","Die Sonne gar so schön,","Er schaut wohl in die nasse Fluth,","Er denkt an sie und klagt und fühlt den Liebes-Muth."],
+    ["Und willst du mich mit Netzen stehlen?","So singt es aus dem Fluß:","Zum Liebsten wollt' ich dich erwählen,","Komm her, komm her zum Kuß!","Er zieht das Netz mit großer Pein,","Und schaut! da zappelt und lacht die Liebste drein."],
+    ["Nackt fällt sie ihm an seinen Mund,","Und halst und druckt ihn sehr,","Da war er froh und ganz gesund,","Und klagte nimmer mehr,","Sankt Peter segnet ihm den Zug,","Er hat mit seinem lieben Fisch der Lust und Freude überg'nug."]
+  ],
+  stanzasZh:[
+    ["从前有个单身汉，","出门去河边捕鱼，","河水看起来清澈透亮，","阳光也格外明媚，","他凝望着湿润的水面，","心中念着她，爱情的勇气在胸中翻涌。"],
+    ["“你也想以渔网将我猎获？”","河中传来歌唱：","“我愿选你做我的爱人，","来吧，来吧，相吻一场！”","他费力拉起渔网，","看哪！网里是她，挣扎着，笑声朗朗。"],
+    ["她赤身扑上他的唇，","紧紧搂住，把他依偎，","他于是快活起来，百病全消，","再不曾有一句怨怼，","圣彼得为他此行赐福，","他与心爱的鱼儿共享，喜乐满溢，再无不足。"]
+  ],
+  note:"Ein Junggeselle fischt und zieht die Liebste leibhaftig aus dem Fluß — Tiecks Märchenton, der ins Derbe kippt.",
+  bio:"Ludwig Tieck (1773–1853), Erzähler, Dramatiker und Übersetzer der Romantik, geboren in Berlin, gestorben ebenda."
+},
+{
+  no:4, title:"Im Walde", titleZh:"林中",
+  author:"Justinus Kerner", authorZh:"克尔纳，尤斯蒂努斯",
+  life:"1786–1862", year:1824, incipit:"Es tönt der Bach wie klagend",
+  stanzas:[
+    ["Es tönt der Bach wie klagend","Dem Wandersmanne sagend:","In mir auch wohnt ein Leid.","Es rauschen drein die Bäume,","Erzählen ihre Träume","Der grünen Einsamkeit."],
+    ["Der Vogel singt in Lüften","Sein Leid aus, – aus in Düften","Strömt es die Blum' der Flur.","Und oft ertönt's in Nächten,","Als ob uns Lüfte brächten","Wehlaute der Natur."],
+    ["Und schweigen sollt' alleine,","Auf daß es fröhlich scheine,","Ein volles Menschenherz?","Nicht singen sollt's, nichts sagen,","Stumm dulden, niemand klagen,","Wie es zerreißt der Schmerz?"]
+  ],
+  stanzasZh:[
+    ["溪流如泣如诉，","对行路人低语：","我心中也藏着哀痛。","树木在一旁喧响，","诉说着它们的梦，","献给这葱郁的孤寂。"],
+    ["鸟儿在高空歌唱，","唱出它的忧愁——花香里","弥漫着原野的芬芳。","而夜里时常响起，","仿佛风儿带来","大自然的悲啼。"],
+    ["难道唯独一颗充盈的心，","应当缄默不语，","好叫人看着快活？","不该歌唱，不该诉说，","默默忍受，无人诉说，","任凭痛苦将它撕裂？"]
+  ],
+  note:"Bach, Bäume, Vogel und Blume klagen mit — und das Menschenherz sollte allein verstummen?",
+  bio:"Justinus Kerner (1786–1862), Arzt, Lyriker und Erzähler, geboren in Ludwigsburg, gestorben in Weinsberg."
+},
+{
+  no:5, title:"Prolog", titleZh:"序诗",
+  author:"Heinrich Heine", authorZh:"海涅，海因里希",
+  life:"1797–1856", year:1827, incipit:"Schwarze Röcke, seid'ne Strümpfe",
+  stanzas:[
+    ["Schwarze Röcke, seid'ne Strümpfe,","Weiße, höfliche Manschetten,","Sanfte Reden, Embrassiren —","Ach, wenn sie nur Herzen hätten!"],
+    ["Herzen in der Brust, und Liebe,","Warme Liebe in dem Herzen —","Ach, mich tödtet ihr Gesinge","Von erlog'nen Liebesschmerzen."],
+    ["Auf die Berge will ich steigen,","Wo die frommen Hütten stehen,","Wo die Brust sich frei erschließet,","Und die freien Lüfte wehen."],
+    ["Auf die Berge will ich steigen,","Wo die dunkeln Tannen ragen,","Bäche rauschen, Vögel singen,","Und die stolzen Wolken jagen."],
+    ["Lebet wohl, ihr glatten Säle!","Glatte Herren! glatte Frauen!","Auf die Berge will ich steigen,","Lachend auf Euch niederschauen."]
+  ],
+  stanzasZh:[
+    ["黑色礼服，丝袜，","洁白斯文的袖口，","温柔的谈吐，亲昵的拥抱——","唉，但愿他们也有一颗真心！"],
+    ["胸中该有一颗心，有爱，","一份温热的爱在心头——","他们吟诵的全是","虚构出来的爱情苦痛，实在叫我难受。"],
+    ["我要登上高山，","那里有虔诚的小屋，","胸怀可以尽情敞开，","自由的清风在吹拂。"],
+    ["我要登上高山，","那里苍松矗立，","溪水流淌，鸟儿歌唱，","高傲的云朵在追逐。"],
+    ["再见了，光滑的厅堂！","体面的先生们！体面的女士们！","我要登上高山，","含笑俯视你们。"]
+  ],
+  note:"Heines Prolog verabschiedet die glatten Säle der Salons und steigt in die Berge.",
+  bio:"Heinrich Heine (1797–1856), Lyriker und Publizist, geboren in Düsseldorf, gestorben in Paris."
+},
+{
+  no:6, title:"Die Schönheit der Welt", titleZh:"世界之美",
+  author:"Friedrich Hebbel", authorZh:"黑贝尔，弗里德里希",
+  life:"1813–1863", year:1849, incipit:"Weiß ich nicht, wie du entsprungen",
+  stanzas:[
+    ["Weiß ich nicht, wie du entsprungen,","Weiß ich doch, was dich erhält,","Was den Streit in dir bezwungen,","Und mit ihm den Tod, o Welt!"],
+    ["Der Zerstörung wilde Triebe,","Die kein Selbstgenuß noch band,","Sind erloschen in der Liebe,","Seit du dich als schön erkannt!"],
+    ["Dem Adon, der sterben wollte,","Zeigt sein erstes Bild das Grab,","Das im Fluß ihn decken sollte,","Und er springt nicht mehr hinab."]
+  ],
+  stanzasZh:[
+    ["我虽不知你如何诞生，","却明白是什么将你护持，","是什么平息了你心中的纷争，","连同那死亡，哦，世界！"],
+    ["毁灭的狂野冲动，","不曾被任何自我满足束缚，","都已在爱中熄灭，","自从你认出自身的美丽！"],
+    ["那曾想赴死的阿多尼斯，","初见自己的影像便看见坟墓，","那本将把他吞没的河，","于是他再不曾纵身跃入。"]
+  ],
+  note:"Die Welt besteht, weil sie sich als schön erkannt hat — Hebbels Antwort auf den Streit in der Schöpfung.",
+  bio:"Friedrich Hebbel (1813–1863), Dramatiker und Lyriker, geboren in Wesselburen, gestorben in Wien."
+},
+{
+  no:7, title:"Herbst", titleZh:"秋",
+  author:"Annette von Droste-Hülshoff", authorZh:"德罗斯特-许尔斯霍夫，安内特·冯",
+  life:"1797–1848", year:1844, incipit:"Wenn ich an einem schönen Tag",
+  stanzas:[
+    ["Wenn ich an einem schönen Tag","Der Mittagsstunde habe Acht,","Und lehne unter meinem Baum","So mitten in der Trauben Pracht:"],
+    ["Wenn die Zeitlose über's Thal","Den amethystnen Teppich webt,","Auf dem der letzte Schmetterling","So schillernd wie der frühste bebt:"],
+    ["Dann denk' ich wenig drüber nach,","Wie's nun verkümmert Tag für Tag,","Und kann mit halbverschlossnem Blick","Vom Lenze träumen und von Glück."],
+    ["Du mit dem frischgefall'nen Schnee,","Du thust mir in den Augen weh!","Willst uns den Winter schon bereiten:","Von Schlucht zu Schlucht sieht man ihn gleiten,","Und bald, bald wälzt er sich herab","Von dir, o Säntis! ödes Grab!"]
+  ],
+  stanzasZh:[
+    ["当我在晴朗的一天","留意到正午时光，","斜倚在我的树下，","置身葡萄藤的浓荫："],
+    ["当秋花为山谷","织出紫水晶般的地毯，","最后一只蝴蝶落在上面，","颤颤巍巍，恰似最初那一只："],
+    ["我便不大去想，","它如何一天天凋零枯萎，","半阖着眼帘，","还能梦见春天与幸福。"],
+    ["你这初落的新雪，","叫我看了眼瞳生疼！","你已在为我们预备寒冬：","一道峡谷连着一道峡谷，只见它滑行，","很快，很快便从你这里滚落，","你这荒漠的坟茔，萨恩蒂斯山！"]
+  ],
+  note:"Ein Herbstmittag unter dem Baum, dann der erste Schnee auf dem Säntis — Traum und Schrecken in einem Atem.",
+  bio:"Annette von Droste-Hülshoff (1797–1848), Lyrikerin, geboren auf Burg Hülshoff, gestorben in Meersburg."
+},
+{
+  no:8, title:"Spanische Tänzerin", titleZh:"西班牙舞女",
+  author:"Rainer Maria Rilke", authorZh:"里尔克，莱纳·玛利亚",
+  life:"1875–1926", year:1900, incipit:"Wie in der Hand ein Schwefelzündholz, weiß",
+  stanzas:[
+    ["Wie in der Hand ein Schwefelzündholz, weiß,","eh es zur Flamme kommt, nach allen Seiten","zuckende Zungen streckt –: beginnt im Kreis","naher Beschauer hastig, hell und heiß","ihr runder Tanz sich zuckend auszubreiten."],
+    ["Und plötzlich ist er Flamme, ganz und gar."],
+    ["Mit einem Blick entzündet sie ihr Haar","und dreht auf einmal mit gewagter Kunst","ihr ganzes Kleid in diese Feuersbrunst,","aus welcher sich, wie Schlangen die erschrecken,","die nackten Arme wach und klappernd strecken."],
+    ["Und dann: als würde ihr das Feuer knapp,","nimmt sie es ganz zusamm und wirft es ab","sehr herrisch, mit hochmütiger Gebärde","und schaut: da liegt es rasend auf der Erde","und flammt noch immer und ergiebt sich nicht –."],
+    ["Doch sieghaft, sicher und mit einem süßen","grüßenden Lächeln hebt sie ihr Gesicht","und stampft es aus mit kleinen festen Füßen."]
+  ],
+  stanzasZh:[
+    ["仿佛手中一根白色硫黄火柴，","尚未燃起火焰，先向四面","伸出颤动的火舌——：她浑圆的舞便在","近旁观者围成的圈中，急促、炽烈、滚烫地","颤动着旋开。"],
+    ["骤然间，它化作一团火焰，完完全全。"],
+    ["她以一瞥点燃自己的发，","随即以大胆的技艺","把整条裙裾旋入这火海，","裸露的双臂便从火中探出，","如惊起的蛇，警觉而拍打着伸展。"],
+    ["而后：仿佛火焰渐弱，","她将它整个收拢，高高甩掉，","姿态高傲，神情倨傲，","看：它在地上狂乱翻滚，","依旧燃烧，不肯屈服——。"],
+    ["可她，胜利者，从容而带着甜美","致意的微笑扬起面庞，","用小巧而坚定的双脚将它踏熄。"]
+  ],
+  note:"Rilkes Tänzerin ist ein Schwefelzündholz: sie wird zur Flamme und tritt sich selbst wieder aus.",
+  bio:"Rainer Maria Rilke (1875–1926), Lyriker, geboren in Prag, gestorben in Valmont."
+}
+];
+
+/* ---------- 1 · kleine Helfer ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SMALL_Q = "(max-width: 819px), (orientation: portrait) and (max-width: 1100px), (orientation: landscape) and (max-height: 500px)";
+const isSmall = () => matchMedia(SMALL_Q).matches;
+const W = () => (isSmall() ? 1 : innerWidth / 1440);
+const U = () => (isSmall() ? 1 : Math.min(innerWidth / 1440, innerHeight / 900));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* ---------- 2 · Die Bilder: neun Tafeln ---------- */
+/* jede Tafel ist ein eigenes Bild (1080 × 1440), Reihenfolge = Gedicht 01 … 09 */
+const ART_SRC = [
+  "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AArCbpMtOopyQbxZ077cCHx2nLg",
+  "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KYfmbT47wow0EMxbF83cuWiWnJd",
+  "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LPvEbpWGDo5B9wxorjpcHfA7ncc",
+  "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D2nbbiNFdoBID0xyDlNcHghMnPd",
+  "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RvBwbDPY8ofuxIxnqIBcyKb2nUd",
+  "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IumRbMhAQo4fz1xo53AcoEn7nSf",
+  "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BgU4bGNwFoYdJuxO36YcI2sfnDf",
+  "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BZnpbz8IuojMdCxO0H2cisfxnnb",
+  "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ew9fbHHnAoGCumxUTYdcd1xHnFb"
+];
+const ART_W = 720, ART_H = 960;      /* 3 : 4 – wie die gelieferten Tafeln */
+
+const SHEET_URL = new Array(9).fill("");
+const ART_CV = new Array(9).fill(null);
+let ART_IMGS = new Array(9).fill(null);
+
+function loadPlate(src) {
+  return new Promise(res => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    let done = false;
+    const finish = value => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      img.onload = img.onerror = null;
+      res(value);
+    };
+    const timer = setTimeout(() => finish(null), 8500);
+    img.onload = () => finish(img.naturalWidth ? img : null);
+    img.onerror = () => finish(null);
+    img.src = src;
+  });
+}
+function loadArt() {
+  return Promise.all(ART_SRC.map(loadPlate));
+}
+
+/* Notfall: fehlt eine Tafel, steht trotzdem ein Bild an der Wand */
+const FALLBACK = [
+  ["#F1E3C4", "#3E5C86", "#E4B23C"], ["#F4E7CB", "#D9772F", "#2E4A72"],
+  ["#EBD9B6", "#8C4B3A", "#C9A24A"], ["#F2E4C6", "#C9524A", "#3F5F55"],
+  ["#EADFC2", "#5F7A4B", "#B4693C"], ["#F0E5C8", "#33465F", "#D9B45C"],
+  ["#F3E8CE", "#7B6AA0", "#4C7A6A"], ["#EFE0C0", "#8A4A3F", "#C68A3E"],
+  ["#F5E9CD", "#C46A8A", "#E3B84B"]
+];
+function fallbackArt(i) {
+  const w = ART_W, h = ART_H;
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  const [bg, a, b] = FALLBACK[i % 9];
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = a;
+  g.beginPath(); g.ellipse(w * 0.5, h * 0.52, w * 0.30, h * 0.24, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = b;
+  g.beginPath(); g.ellipse(w * 0.66, h * 0.66, w * 0.14, h * 0.11, 0, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 0.16; g.fillStyle = "#2A2419";
+  for (let k = 0; k < 900; k++) g.fillRect(Math.random() * w, Math.random() * h, 1, 1);
+  g.globalAlpha = 1;
+  return c;
+}
+
+function plateCanvas(i) {
+  const img = ART_IMGS[i];
+  if (!img) return fallbackArt(i);
+  const c = document.createElement("canvas");
+  c.width = ART_W; c.height = ART_H;
+  const g = c.getContext("2d");
+  g.imageSmoothingQuality = "high";
+  /* die Tafeln sind 3:4 – minimaler Beschnitt, damit das Verhältnis exakt sitzt */
+  const r = Math.max(ART_W / img.naturalWidth, ART_H / img.naturalHeight);
+  const sw = ART_W / r, sh = ART_H / r;
+  g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, ART_W, ART_H);
+  return c;
+}
+
+async function buildArt() {
+  // Encode off the synchronous startup path, keeping the original format/quality.
+  await Promise.all(ART_SRC.map(async (_, i) => {
+    const canvas = ART_CV[i] = plateCanvas(i);
+    let blob = null;
+    try {
+      blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.92));
+      if (!blob || blob.type !== "image/webp") {
+        blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+      }
+    } catch (e) {}
+    SHEET_URL[i] = blob ? URL.createObjectURL(blob) : ART_SRC[i];
+    // Decode before the fallback is revealed so its first frame has artwork.
+    const preview = new Image();
+    preview.src = SHEET_URL[i];
+    try { await preview.decode(); } catch (e) {}
+  }));
+}
+
+/* Wandetikett 640 × 200 */
+function makeLabel(poem) {
+  const c = document.createElement("canvas");
+  c.width = 640; c.height = 200;
+  const g = c.getContext("2d");
+  g.fillStyle = "#9C7B3F";
+  g.fillRect(26, 0, 1, 200);
+  g.textAlign = "left";
+  g.textBaseline = "alphabetic";
+  g.fillStyle = "#2A2419";
+  g.globalAlpha = 0.55;
+  g.font = '400 26px "Avenir Next", "Helvetica Neue", Arial, sans-serif';
+  g.fillText(`No. 0${poem.no + 1}`, 40, 46);
+  g.globalAlpha = 1;
+  g.font = 'italic 40px "EB Garamond", Georgia, serif';
+  g.fillText(poem.title, 40, 108);
+  g.globalAlpha = 0.62;
+  g.font = '400 28px "EB Garamond", Georgia, serif';
+  g.fillText(`${poem.author} · ${poem.year}`, 40, 158);
+  g.globalAlpha = 1;
+  return c;
+}
+
+/* ---------- 3 · three.js laden ---------- */
+let THREE = null;
+
+function withTimeout(p, ms) {
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+}
+
+async function loadThree() {
+  const tried = [
+    "three",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js"
+  ];
+  for (const url of tried) {
+    try {
+      const m = await withTimeout(import(url), 9000);
+      if (m && m.WebGLRenderer) return m;
+    } catch (e) { /* nächste Quelle */ }
+  }
+  return null;
+}
+
+/* ---------- 4 · Der Gang ---------- */
+const R = 18, RIN = 12.2, HALL = 6.2;
+const PW = 1.10, PH = 1.10 * 1460 / 1080, PY = 1.86;
+const STEP = Math.PI * 2 / 36;
+
+let renderer, scene, camera, clock;
+let SHEET_TEX = [], LABEL_TEX = [];
+const clickables = [];
+const mounts = [];
+const mountByMesh = new Map();
+let hoverMount = null;
+let ray = null;
+let firstFrame = true, contextLost = false, loopRunning = false;
+const galleryEl = $("#gallery"), fallbackEl = $("#fb");
+function showFallback() {
+  galleryEl.classList.remove("ready3d");
+  galleryEl.classList.add("no3d");
+  fallbackEl.inert = false;
+  fallbackEl.setAttribute("aria-hidden", "false");
+}
+function showWebGL() {
+  galleryEl.classList.remove("no3d", "context-lost");
+  galleryEl.classList.add("ready3d");
+  fallbackEl.inert = true;
+  fallbackEl.setAttribute("aria-hidden", "true");
+  const veil = $("#veil");
+  if (veil) veil.style.opacity = "0";
+}
+function renderFrame() {
+  if (!renderer || contextLost || renderer.getContext().isContextLost()) return false;
+  try {
+    renderer.render(scene, camera);
+  } catch (err) {
+    // A failed frame must never expose an unpainted canvas.
+    contextLost = true;
+    firstFrame = true;
+    galleryEl.classList.add("context-lost");
+    showFallback();
+    $("#scrim").classList.remove("on");
+    return false;
+  }
+  if (firstFrame) {
+    firstFrame = false;
+    showWebGL();
+  }
+  return true;
+}
+function pixelRatio() {
+  // Bound backing-store pixels, especially on Retina and very large screens.
+  const area = Math.max(1, innerWidth * innerHeight);
+  return Math.min(devicePixelRatio || 1, 1.75, Math.sqrt(3600000 / area));
+}
+
+function canvasTexture(cv, mip) {
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer ? renderer.capabilities.getMaxAnisotropy() : 4;
+  if (mip === false) {
+    t.minFilter = THREE.LinearFilter;
+    t.generateMipmaps = false;
+  } else {
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+  }
+  return t;
+}
+
+/* feines Rauschen gegen Streifenbildung in den Verläufen */
+function dither(g, w, h) {
+  const img = g.getImageData(0, 0, w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y++) {
+    const n = (Math.random() * 2 - 1) * 1.1;
+    const row = y * w * 4;
+    for (let x = 0; x < w * 4; x += 4) {
+      d[row + x] += n; d[row + x + 1] += n; d[row + x + 2] += n;
+    }
+  }
+  g.putImageData(img, 0, 0);
+}
+
+function vGrad(stops) {
+  const W = 16, H = 1024;
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  stops.forEach(([p, col]) => gr.addColorStop(p, col));
+  g.fillStyle = gr;
+  g.fillRect(0, 0, W, H);
+  dither(g, W, H);
+  return canvasTexture(c, false);
+}
+
+function ceilTex() {
+  const s = 512;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d");
+  g.fillStyle = "#15110C";
+  g.fillRect(0, 0, s, s);
+  const gr = g.createRadialGradient(s / 2, s / 2, s * 0.05, s / 2, s / 2, s * 0.54);
+  gr.addColorStop(0, "rgba(44,35,25,0)");
+  gr.addColorStop(0.5, "rgba(58,47,33,.42)");
+  gr.addColorStop(1, "rgba(96,78,54,.9)");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 1800; i++) {
+    g.fillStyle = `rgba(255,238,205,${Math.random() * 0.028})`;
+    g.fillRect(Math.random() * s, Math.random() * s, 1, 1);
+  }
+  return canvasTexture(c);
+}
+
+function floorTex() {
+  const s = 1024;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d");
+  const gr = g.createRadialGradient(s / 2, s / 2, s / 2 * RIN / R, s / 2, s / 2, s / 2);
+  gr.addColorStop(0, "#9A7550");
+  gr.addColorStop(0.55, "#BA9367");
+  gr.addColorStop(1, "#AC8459");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, s, s);
+  dither(g, s, s);
+  return canvasTexture(c, false);
+}
+
+function radialTex(rgb, a0, stop, a1) {
+  const s = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d");
+  const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  gr.addColorStop(0, `rgba(${rgb},${a0})`);
+  gr.addColorStop(stop, `rgba(${rgb},${a1})`);
+  gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr;
+  g.fillRect(0, 0, s, s);
+  return canvasTexture(c);
+}
+
+/* Lichtsaum um den Rahmen: nur nach außen, innen bleibt das Bild unberührt */
+function glowFrameTex(hw, hh, spread, alpha) {
+  const s = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d");
+  const w = hw * s, h = hh * s, x = (s - w) / 2, y = (s - h) / 2;
+  const rr = (X, Y, W, H, R) => {
+    g.beginPath();
+    g.moveTo(X + R, Y);
+    g.arcTo(X + W, Y, X + W, Y + H, R);
+    g.arcTo(X + W, Y + H, X, Y + H, R);
+    g.arcTo(X, Y + H, X, Y, R);
+    g.arcTo(X, Y, X + W, Y, R);
+    g.closePath();
+  };
+  const steps = 26;
+  const d = spread / steps;
+  for (let i = 0; i < steps; i++) {
+    const t = i / steps;
+    const a = alpha * Math.pow(1 - t, 3.2) * 0.34;
+    const o = i * d;
+    g.lineWidth = Math.max(1.2, d * 2.4);
+    g.strokeStyle = `rgba(249,209,141,${a.toFixed(3)})`;
+    rr(x - o, y - o, w + 2 * o, h + 2 * o, 7 + o);
+    g.stroke();
+  }
+  return canvasTexture(c);
+}
+
+function ringTex(stops) {
+  const s = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d");
+  const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  stops.forEach(([o, col]) => gr.addColorStop(o, `rgba(${col})`));
+  g.fillStyle = gr;
+  g.fillRect(0, 0, s, s);
+  return canvasTexture(c);
+}
+
+let GLOW, SHADOW, HOVER_GLOW, HOVER_RING, HOVER_SOFT, FRAME_BASE, FRAME_HOT;
+
+function initWorld() {
+  const cv = $("#gl");
+  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: "default" });
+  renderer.setClearColor(0xE9D9BB, 1);
+  renderer.setPixelRatio(pixelRatio());
+  firstFrame = true;
+  contextLost = false;
+  cv.addEventListener("webglcontextlost", e => {
+    e.preventDefault();
+    contextLost = true;
+    firstFrame = true;
+    hoverMount = null;
+    drag = null;
+    galleryEl.classList.add("context-lost");
+    showFallback();
+    $("#scrim").classList.remove("on");
+    const veil = $("#veil");
+    if (veil) veil.style.opacity = "0";
+  });
+  cv.addEventListener("webglcontextrestored", () => {
+    // Let Three.js rebuild its internal resources before asking for a frame.
+    requestAnimationFrame(() => {
+      contextLost = false;
+      firstFrame = true;
+      onResize();
+      startLoop();
+    });
+  });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xE9D9BB);
+  scene.fog = new THREE.Fog(0xE9D9BB, 10, 46);
+
+  camera = new THREE.PerspectiveCamera(56, 1, 0.05, 100);
+  camera.up.set(0, 1, 0);
+  clock = new THREE.Clock();
+  ray = new THREE.Raycaster();
+
+  /* Außenwand */
+  const outer = new THREE.Mesh(
+    new THREE.CylinderGeometry(R, R, HALL, 160, 1, true),
+    new THREE.MeshBasicMaterial({
+      side: THREE.BackSide,
+      map: vGrad([[0, "#6F5739"], [0.04, "#C6AE86"], [0.14, "#E7D6B6"], [0.3, "#EFDFC2"], [0.6, "#EFDFC2"], [0.86, "#E8D6B4"], [1, "#DCC79F"]])
+    })
+  );
+  outer.position.y = HALL / 2;
+  scene.add(outer);
+
+  /* Innenzylinder */
+  const inner = new THREE.Mesh(
+    new THREE.CylinderGeometry(RIN, RIN, HALL, 120, 1, true),
+    new THREE.MeshBasicMaterial({
+      side: THREE.FrontSide,
+      map: vGrad([[0, "#806647"], [0.05, "#DCC7A4"], [0.16, "#EFE1C6"], [0.32, "#F8EDD8"], [0.8, "#F4E7CD"], [1, "#E4D0AE"]])
+    })
+  );
+  inner.position.y = HALL / 2;
+  scene.add(inner);
+
+  /* Boden */
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(R, 160),
+    new THREE.MeshBasicMaterial({ map: floorTex() })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  /* Decke */
+  const ceil = new THREE.Mesh(
+    new THREE.CircleGeometry(R, 160),
+    new THREE.MeshBasicMaterial({ map: ceilTex(), side: THREE.BackSide, fog: false })
+  );
+  ceil.rotation.x = -Math.PI / 2;
+  ceil.position.y = HALL;
+  scene.add(ceil);
+
+  /* Licht (ohne Wirkung auf Basic-Materialien, bleibt der Vollständigkeit halber) */
+  scene.add(new THREE.HemisphereLight(0xfff8ea, 0xC9A87A, 1.4));
+  scene.add(new THREE.AmbientLight(0xfff2dc, 0.5));
+
+  GLOW = radialTex("255,246,224", 0.5, 0.3, 0.5);
+  HOVER_GLOW = radialTex("214,164,86", 0.62, 0.36, 0.62);
+  /* Rahmenloch = 0.70 × 0.745 der Fläche (Fläche ist 1.52 × 1.42 der Bildgröße) */
+  HOVER_RING = glowFrameTex(0.655, 0.705, 14, 0.95);
+  HOVER_SOFT = glowFrameTex(0.645, 0.695, 34, 0.55);
+  FRAME_BASE = new THREE.Color(0xD3AA72);
+  FRAME_HOT = new THREE.Color(0xEBC98F);
+  SHADOW = radialTex("60,44,24", 0.3, 0.22, 0.3);
+
+  /* neun Bilder + neun Etiketten */
+  SHEET_TEX = ART_CV.map(cv => canvasTexture(cv || fallbackArt(0)));
+  LABEL_TEX = POEMS.map(p => canvasTexture(makeLabel(p)));
+
+  /* Aufhängungen */
+  for (let s = 0; s < 36; s++) {
+    addMount(s * Math.PI * 2 / 36, 17.98, s % 9, "outer");
+  }
+  for (let k2 = 0; k2 < 24; k2++) {
+    addMount((k2 + 0.5) * Math.PI * 2 / 24, 12.22, (k2 + 4) % 9, "inner");
+  }
+
+  addEventListener("resize", onResize);
+  onResize();
+  applyCam();
+  renderFrame();
+  startLoop();
+}
+
+function addMount(angle, radius, poemIndex, wall) {
+  const grp = new THREE.Group();
+  grp.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+  if (wall === "inner") {
+    grp.lookAt(Math.cos(angle) * radius * 2, 0, Math.sin(angle) * radius * 2);
+  } else {
+    grp.lookAt(0, 0, 0);
+  }
+
+  const glow = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.05 * PW, 1.72 * PH),
+    new THREE.MeshBasicMaterial({ map: GLOW, transparent: true, depthWrite: false })
+  );
+  glow.position.set(0, PY + 0.04, 0.004);
+  grp.add(glow);
+
+  const sh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.22 * PW, 1.15 * PH),
+    new THREE.MeshBasicMaterial({ map: SHADOW, transparent: true, depthWrite: false })
+  );
+  sh.position.set(0.05, PY - 0.05, 0.008);
+  grp.add(sh);
+
+  /* der Rahmen — ohne ihn sieht das Bild wie Druckpapier aus */
+  const frame = new THREE.Mesh(
+    new THREE.BoxGeometry(PW + 0.07, PH + 0.07, 0.06),
+    new THREE.MeshBasicMaterial({ color: 0xD3AA72 })
+  );
+  frame.position.set(0, PY, 0.045);
+  grp.add(frame);
+
+  const paper = new THREE.Mesh(
+    new THREE.PlaneGeometry(PW, PH),
+    new THREE.MeshBasicMaterial({ map: SHEET_TEX[poemIndex], color: 0xFDF8EC })
+  );
+  paper.position.set(0, PY, 0.077);
+  paper.userData = { poem: poemIndex, wall, angle, radius };
+  grp.add(paper);
+  clickables.push(paper);
+
+  const label = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.92, 0.30),
+    new THREE.MeshBasicMaterial({ map: LABEL_TEX[poemIndex], transparent: true, depthWrite: false })
+  );
+  label.position.set(-PW / 2 + 0.46, PY - PH / 2 - 0.30, 0.004);
+  grp.add(label);
+
+  /* warmes Goldlicht, das beim Darüberfahren aufglüht */
+  const gold = new THREE.Mesh(
+    new THREE.PlaneGeometry(PW * 1.52, PH * 1.42),
+    new THREE.MeshBasicMaterial({
+      map: HOVER_RING, color: 0xF3CE93, transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
+  gold.position.set(0, PY, 0.0792);
+  grp.add(gold);
+
+  /* zweite, viel weitere Lichtschicht: zarter Schein auf der Wand ringsum */
+  const bloom = new THREE.Mesh(
+    new THREE.PlaneGeometry(PW * 2.55, PH * 2.30),
+    new THREE.MeshBasicMaterial({
+      map: HOVER_SOFT, color: 0xE0A863, transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
+  bloom.position.set(0, PY, 0.0788);
+  grp.add(bloom);
+
+  /* hauchdünne Zusatzschicht: lässt das Aquarell aufleuchten */
+  const lift = new THREE.Mesh(
+    new THREE.PlaneGeometry(PW, PH),
+    new THREE.MeshBasicMaterial({
+      map: SHEET_TEX[poemIndex], transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
+  lift.position.set(0, PY, 0.0785);
+  grp.add(lift);
+
+  scene.add(grp);
+  const rec = { grp, paper, poem: poemIndex, wall, angle, label, gold, bloom, lift, frame, h: 0 };
+  mounts.push(rec);
+  mountByMesh.set(paper, rec);
+}
+
+function onResize() {
+  if (!renderer) return;
+  const w = innerWidth, h = innerHeight;
+  if (!w || !h || contextLost) return;
+  const ratio = pixelRatio();
+  if (Math.abs(renderer.getPixelRatio() - ratio) > 0.001) renderer.setPixelRatio(ratio);
+  const size = renderer.getSize(new THREE.Vector2());
+  if (size.x !== w || size.y !== h) renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = w >= h ? 56 : 70;
+  camera.updateProjectionMatrix();
+  applyCam();
+  renderFrame();
+}
+/* ---------- 5 · Kamera und Pose ---------- */
+const POSEW = () => (isSmall()
+  ? { r: 15.4, yaw: -0.42, y: 1.86, pitch: -0.09 }
+  : { r: 15.6, yaw: -0.30, y: 1.88, pitch: -0.11 });
+
+const POSEF = wall => (isSmall()
+  ? { r: wall === "outer" ? 13.9 : 16.3, yaw: wall === "outer" ? Math.PI / 2 : -Math.PI / 2, y: PY - 0.95, pitch: 0 }
+  : { r: wall === "outer" ? 14.6 : 15.6, yaw: wall === "outer" ? Math.PI / 2 : -Math.PI / 2, y: PY - 0.44, pitch: 0 });
+
+const D0 = () => (isSmall() ? 0.14 + 0.9 * STEP : 0.14);
+const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+const cam = { ...POSEW() };
+let th = D0(), target = th, anim = null, introStarted = false;
+
+const S = {
+  mode: "walk", view: "gallery", open: -1, current: -1, focus: null,
+  lang: "zh", seen: new Set(),
+  type: { font: "garamond", paper: "ivory", lead: "weit", frame: "kein" },
+  fs: { de: 15.5, zh: 14.5 }
+};
+
+const cineInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+const EASE = {
+  glide: { th: t => 1 - Math.pow(1 - t, 4), yaw: t => 1 - Math.pow(1 - t, 2), other: t => 1 - Math.pow(1 - t, 3) },
+  cine: { th: cineInOut, yaw: cineInOut, other: cineInOut },
+  expo: { th: t => 1 - Math.pow(2, -10 * t), yaw: t => 1 - Math.pow(2, -10 * t), other: t => 1 - Math.pow(2, -10 * t) }
+};
+
+function applyCam() {
+  if (!camera) return;
+  const cy = Math.cos(th), sy = Math.sin(th);
+  camera.position.set(cy * cam.r, cam.y, sy * cam.r);
+  const tx = sy, tz = -cy;      /* Tangente: vorwärts */
+  const nx = cy, nz = sy;       /* Normale: nach außen */
+  const dx = tx * Math.cos(cam.yaw) + nx * Math.sin(cam.yaw);
+  const dz = tz * Math.cos(cam.yaw) + nz * Math.sin(cam.yaw);
+  camera.lookAt(camera.position.x + dx, cam.y + cam.pitch, camera.position.z + dz);
+}
+
+function updateHover(dt) {
+  const k = 1 - Math.exp(-dt / 0.20);
+  for (const m of mounts) {
+    const want = (m === hoverMount && S.view === "gallery") ? 1 : 0;
+    if (want === 0 && m.h < 0.002) {
+      if (m.h !== 0) {
+        m.h = 0;
+        m.grp.scale.setScalar(1);
+        m.gold.material.opacity = 0;
+        m.bloom.material.opacity = 0;
+        m.lift.material.opacity = 0;
+        m.frame.material.color.copy(FRAME_BASE);
+      }
+      continue;
+    }
+    m.h += (want - m.h) * k;
+    const e = m.h * m.h * (3 - 2 * m.h);          /* weiche Kurve, kein Ruck */
+    m.grp.scale.setScalar(1 + 0.04 * e);
+    m.gold.material.opacity = 0.34 * e;
+    m.bloom.material.opacity = 0.26 * e;
+    m.lift.material.opacity = 0.10 * e;
+    m.frame.material.color.copy(FRAME_BASE).lerp(FRAME_HOT, e);
+  }
+}
+
+function startLoop() {
+  if (loopRunning || !renderer) return;
+  loopRunning = true;
+  requestAnimationFrame(loop);
+}
+function loop() {
+  if (!renderer) { loopRunning = false; return; }
+  requestAnimationFrame(loop);
+  if (contextLost || document.hidden) return;
+  const dt = Math.min(clock.getDelta(), 0.05);
+  updateHover(dt);
+  if ((S.mode === "glide" || S.mode === "focus") && S.view === "gallery") updateScrim();
+  if (anim) {
+    const t = Math.min(1, (performance.now() - anim.t0) / anim.dur);
+    const e = anim.ease;
+    if (anim.poseOnly) {
+      th += (target - th) * (1 - Math.exp(-dt / 0.36));
+    } else {
+      th = anim.from.th + (anim.to.th - anim.from.th) * e.th(t);
+    }
+    cam.r = anim.from.cam.r + (anim.to.cam.r - anim.from.cam.r) * e.other(t);
+    cam.y = anim.from.cam.y + (anim.to.cam.y - anim.from.cam.y) * e.other(t);
+    cam.pitch = anim.from.cam.pitch + (anim.to.cam.pitch - anim.from.cam.pitch) * e.other(t);
+    cam.yaw = anim.from.cam.yaw + (anim.to.cam.yaw - anim.from.cam.yaw) * e.yaw(t);
+    if (t >= 1) {
+      const cb = anim.onDone, po = anim.poseOnly;
+      anim = null;
+      if (!po) target = th;
+      if (cb) cb();
+    }
+  } else {
+    th += (target - th) * (1 - Math.exp(-dt / 0.36));
+  }
+  applyCam();
+  renderFrame();
+}
+
+/* ---------- 6 · Strahl und Fokus ---------- */
+const ndc = { x: 0, y: 0 };
+
+function pickAt(cx, cy) {
+  if (!renderer || !ray) return null;
+  ndc.x = (cx / innerWidth) * 2 - 1;
+  ndc.y = -(cy / innerHeight) * 2 + 1;
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(clickables, false);
+  if (!hits.length) return null;
+  const o = hits[0].object;
+  return Object.assign({}, o.userData, { mesh: o });
+}
+
+function findMount(poem, wall, angle) {
+  return mounts.find(m => m.poem === poem && m.wall === wall && Math.abs(wrapPi(m.angle - angle)) < 1e-6) || null;
+}
+
+function focusOn(data, dur = 0.95, easeName = "glide") {
+  if (!data) return;
+  const pose = POSEF(data.wall);
+  const thTo = th + wrapPi(data.angle - th);
+  const m = data.mesh || findMount(data.poem, data.wall, data.angle);
+  const focusMesh = (m && m.paper) ? m.paper : (m || null);
+  S.focus = { poem: data.poem, wall: data.wall, angle: data.angle, mesh: focusMesh };
+  S.mode = "glide";
+  $("#gui").classList.add("focused");
+  setHint(true);
+  hideFloat();
+  anim = {
+    t0: performance.now(), dur: RM ? 0.001 : dur,
+    from: { th, cam: { ...cam } },
+    to: { th: thTo, cam: pose },
+    ease: EASE[easeName] || EASE.glide, poseOnly: false,
+    onDone: () => {
+      S.mode = "focus";
+      updateScrim();
+      if (isSmall() && S.view === "gallery") positionFloatSmall();
+    }
+  };
+}
+
+function exitFocus() {
+  if (S.mode !== "focus") return;
+  S.mode = "walk";
+  S.focus = null;
+  hoverMount = null;
+  updateScrim();
+  $("#gui").classList.remove("focused");
+  setHint(false);
+  hideFloat();
+  target = th + D0();
+  anim = {
+    t0: performance.now(), dur: RM ? 0.001 : 0.95,
+    from: { th, cam: { ...cam } },
+    to: { th: target, cam: POSEW() },
+    ease: EASE.glide, poseOnly: true, onDone: null
+  };
+}
+
+function stepBy(d) {
+  if (!renderer || contextLost || galleryEl.classList.contains("no3d")) {
+    const first = fallbackEl.querySelector(".fbimg");
+    if (first) fallbackEl.scrollBy({ left: d * (first.offsetWidth + 30), behavior: RM ? "auto" : "smooth" });
+    return;
+  }
+  if (S.mode === "focus") exitFocus();
+  if (S.mode === "glide") return;
+  const D = D0();
+  target = (Math.round((target - D) / STEP) - d) * STEP + D;
+}
+
+/* ---------- 7 · Schwebe-Label ---------- */
+const floatEl = null;              /* der alte Hinweis entfällt: ein Klick führt ins Blatt */
+let floatShown = false;
+function showFloat() {}
+function hideFloat() {
+  floatShown = false;
+}
+function positionFloatSmall() {
+  if (!S.focus || !S.focus.mesh) return;
+  const r = screenRectOf(S.focus.mesh);
+  if (r) showFloat(innerWidth / 2, r.y + r.h * 0.55 + r.h * 0.5);
+}
+function screenRectOf(mesh) {
+  if (!mesh || !camera) return null;
+  const g = mesh.geometry.parameters;
+  if (!g) return null;
+  const w = g.width, h = g.height;
+  const pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => {
+    const v = new THREE.Vector3(x, y, 0);
+    mesh.localToWorld(v);
+    return v.project(camera);
+  });
+  let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
+  pts.forEach(p => {
+    const sx = (p.x * 0.5 + 0.5) * innerWidth;
+    const sy = (-p.y * 0.5 + 0.5) * innerHeight;
+    x1 = Math.min(x1, sx); x2 = Math.max(x2, sx);
+    y1 = Math.min(y1, sy); y2 = Math.max(y2, sy);
+  });
+  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+}
+
+/* Abdunkeln rund um das fokussierte Blatt */
+function updateScrim() {
+  const sc = $("#scrim");
+  if (!sc) return;
+  if (!contextLost && galleryEl.classList.contains("ready3d") && S.mode === "focus" && S.focus && S.focus.mesh && S.view === "gallery") {
+    const r = screenRectOf(S.focus.mesh);
+    if (!r) { sc.classList.remove("on"); return; }
+    sc.style.setProperty("--fx", (r.x + r.w / 2).toFixed(1) + "px");
+    sc.style.setProperty("--fy", (r.y + r.h / 2).toFixed(1) + "px");
+    sc.style.setProperty("--fr", (Math.max(r.w, r.h) * 0.92).toFixed(1) + "px");
+    sc.classList.add("on");
+  } else {
+    sc.classList.remove("on");
+  }
+}
+
+/* ---------- 8 · Zeiger ---------- */
+let drag = null;
+
+function onDown(e) {
+  if (S.view !== "gallery" || !renderer || contextLost || !galleryEl.classList.contains("ready3d")) return;
+  drag = { x: e.clientX, y: e.clientY, th: target, moved: false, id: e.pointerId };
+  try { $("#gallery").setPointerCapture(e.pointerId); } catch (err) {}
+}
+
+function onMove(e) {
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) > 6) {
+      drag.moved = true;
+      $("#gallery").classList.add("dragging");
+      if (S.mode === "focus") exitFocus();
+    }
+    if (drag.moved) {
+      const k = isSmall() ? 0.0042 : 0.0022;
+      target = drag.th + (Math.abs(dx) > Math.abs(dy) ? dx : dy) * k;
+    }
+    return;
+  }
+  if (S.view !== "gallery" || !renderer || contextLost || !galleryEl.classList.contains("ready3d")) return;
+  const hit = pickAt(e.clientX, e.clientY);
+  $("#gallery").classList.toggle("hot", !!hit);
+  hoverMount = hit ? (mountByMesh.get(hit.mesh) || null) : null;
+  if (S.mode === "focus") {
+    if (hit && !isSmall()) showFloat(e.clientX, e.clientY);
+    else if (!hit && !isSmall()) hideFloat();
+  } else {
+    hideFloat();
+  }
+}
+
+function onUp(e) {
+  if (!drag) return;
+  const wasDrag = drag.moved;
+  drag = null;
+  $("#gallery").classList.remove("dragging");
+  if (wasDrag) return;
+  handleClick(e);
+}
+
+function handleClick(e) {
+  if (S.view !== "gallery" || !renderer || contextLost || !galleryEl.classList.contains("ready3d")) return;
+  const hit = pickAt(e.clientX, e.clientY);
+  if (!hit) {
+    if (S.mode === "focus") exitFocus();
+    return;
+  }
+  enterPainting(hit);
+}
+
+/* ein Klick: das Blatt legt sich unmittelbar über den Raum */
+function enterPainting(hit) {
+  hoverMount = null;
+  hideFloat();
+  focusOn(hit, 0.42, "cine");
+  openPoemFade(hit.poem);
+}
+
+/* ---------- 9 · Texte ---------- */
+const HINT_WALK = ["Scrollen oder ziehen, um zu gehen", "Ein Blatt anklicken, um näher zu treten"];
+const HINT_FOCUS = ["Nochmals klicken, um zu lesen", "Esc oder daneben klicken"];
+function setHint(focus) {
+  const a = focus ? HINT_FOCUS : HINT_WALK;
+  const h1 = $("#hint1"), h2 = $("#hint2");
+  if (!h1 || !h2) return;
+  if (h1.textContent !== a[0]) h1.textContent = a[0];
+  if (h2.textContent !== a[1]) h2.textContent = a[1];
+}
+
+const PAPER = { ivory: "#F8F1E0", creme: "#F6ECD4", grau: "#EFEAE0" };
+function applySheetType() {
+  const sh = $("#sheet");
+  sh.style.setProperty("--sheet", PAPER[S.type.paper]);
+}
+
+function applyFs() {
+  const base = clamp(S.fs.de, 13, 20);
+  const k = isSmall() ? 0.94 : 1.16;
+  const de = Math.max(12, base * W()) * k;
+  const body = $("#shBody");
+  body.style.setProperty("--fs-de", de.toFixed(2) + "px");
+  body.style.setProperty("--fs-zh", (de * 0.94).toFixed(2) + "px");
+  $("#fsVal").textContent = base.toFixed(1);
+}
+
+/* beide Sprachen zugleich: links Deutsch, rechts Chinesisch, Zeile für Zeile gepaart */
+function paintSheetText() {
+  const i = S.current >= 0 ? S.current : 0;
+  const p = POEMS[i];
+  $("#shTitleDe").textContent = p.title;
+  $("#shTitleZh").textContent = p.titleZh;
+  $("#shAuthor").textContent = `${p.author} · ${p.year}`;
+  $("#shAuthorZh").textContent = p.authorZh;
+  const n = Math.max(p.stanzas.length, p.stanzasZh.length);
+  let html = "";
+  for (let k = 0; k < n; k++) {
+    const de = p.stanzas[k] || [], zh = p.stanzasZh[k] || [];
+    html +=
+      `<div class="row">` +
+        `<div class="de" lang="de">${de.map(l => `<span class="line">${esc(l)}</span>`).join("")}</div>` +
+        `<div class="zh" lang="zh-Hans">${zh.map(l => `<span class="line">${esc(l)}</span>`).join("")}</div>` +
+      `</div>`;
+  }
+  $("#shPairs").innerHTML = html;
+  applyFs();
+}
+
+/* ---------- 10 · Schriften ---------- */
+let notoReady = false, notoLoading = null;
+function loadNoto() {
+  if (notoLoading) return notoLoading;
+  notoLoading = new Promise(res => {
+    let done = false;
+    const finish = () => { if (done) return; done = true; notoReady = true; res(); };
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = "https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;500&display=swap";
+    l.onload = async () => {
+      try {
+        await Promise.all([
+          document.fonts.load('400 15px "Noto Serif SC"'),
+          document.fonts.load('500 26px "Noto Serif SC"')
+        ]);
+      } catch (e) {}
+      finish();
+    };
+    l.onerror = finish;
+    document.head.appendChild(l);
+    setTimeout(finish, 4500);
+  });
+  return notoLoading;
+}
+
+/* ---------- 11 · Blatt als ganze Seite ---------- */
+const listEl = $("#list"), guiEl = $("#gui");
+
+function syncChrome() {
+  const overlay = S.view === "poem" || S.view === "list";
+  guiEl.classList.toggle("hide", overlay);
+  guiEl.inert = overlay;
+  listEl.inert = S.view !== "list";
+  updateScrim();
+  $$(".seg button").forEach(b => {
+    const on = b.dataset.view === (S.view === "list" ? "list" : "gallery");
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", String(on));
+  });
+}
+
+function selectPoem(i) {
+  S.current = i;
+  S.open = i;
+  S.seen.add(i);
+  renderSheetFor(i, true);
+  const badge = $("#badge");
+  if (badge) { badge.textContent = `0${i + 1}`; badge.hidden = false; }
+}
+
+function openPoemFade(i) {
+  openPoem(i);
+}
+
+function openPoem(i, opts = {}) {
+  i = ((i % 9) + 9) % 9;
+  hideFloat();
+  hoverMount = null;
+  S.view = "poem";
+  S.fromList = !!(opts.fromList || listEl.classList.contains("open"));
+  selectPoem(i);
+  syncChrome();
+  openSheet(true);
+}
+
+function closePoem(keep) {
+  closeSheet(true);
+  S.open = -1;
+  if (!keep && S.view === "poem") {
+    S.view = (S.fromList && listEl.classList.contains("open")) ? "list" : "gallery";
+    syncChrome();
+  }
+  updateScrim();
+  if (location.hash.indexOf("#gedicht") === 0) {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+}
+
+/* ---------- 12 · Liste ---------- */
+function buildList() {
+  const g = $("#listGrid");
+  g.innerHTML = "";
+  POEMS.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "card";
+    b.innerHTML =
+      `<div class="ci" style="background-image:url('${SHEET_URL[p.no]}')"></div>` +
+      `<div class="ct">${esc(p.title)}</div>` +
+      `<div class="ca">${esc(p.author)}</div>` +
+      `<div class="cn">No. 0${p.no + 1} · ${p.year}</div>`;
+    b.addEventListener("click", () => openPoem(p.no, { fromList: true }));
+    g.appendChild(b);
+  });
+}
+
+function openList() {
+  closePoem(true);
+  S.view = "list";
+  listEl.classList.add("open");
+  listEl.setAttribute("aria-hidden", "false");
+  listEl.scrollTop = 0;
+  syncChrome();
+}
+function closeList() {
+  if (listEl.contains(document.activeElement)) document.activeElement.blur();
+  listEl.inert = true;
+  listEl.classList.remove("open");
+  listEl.setAttribute("aria-hidden", "true");
+  if (S.view === "list") { S.view = S.open >= 0 ? "poem" : "gallery"; syncChrome(); }
+}
+
+/* ---------- 13 · Blatt ---------- */
+let sheetOpen = false;
+
+function renderSheetFor(i, resetScroll) {
+  S.current = i;
+  $("#shNo").textContent = `No. 0${i + 1}`;
+  $("#shNum").textContent = `0${i + 1} / 09`;
+  applySheetType();
+  paintSheetText(false);
+  if (resetScroll) $(".sh-scroll").scrollTop = 0;
+}
+
+function openSheet(auto) {
+  if (S.current < 0) return;
+  if (sheetOpen) return;
+  sheetOpen = true;
+  const sh = $("#sheet");
+  sh.classList.add("open");
+  sh.setAttribute("aria-hidden", "false");
+  sh.inert = false;
+  if (!auto) setTimeout(() => { try { $("#shClose").focus({ preventScroll: true }); } catch (e) {} }, RM ? 0 : 340);
+}
+
+function closeSheet() {
+  if (!sheetOpen) return;
+  sheetOpen = false;
+  const sh = $("#sheet");
+  if (sh.contains(document.activeElement)) document.activeElement.blur();
+  sh.classList.remove("open");
+  sh.setAttribute("aria-hidden", "true");
+  sh.inert = true;
+}
+
+function sheetStep(d) {
+  if (S.current < 0 || !sheetOpen) return;
+  const i = (S.current + d + 9) % 9;
+  selectPoem(i);
+}
+
+function stepFs(d) {
+  const cur = parseFloat($("#fsVal").textContent) || 15.5;
+  S.fs.de = clamp(Math.round((cur + d) * 10) / 10, 13, 20);
+  try { localStorage.setItem("tintenblatt.fs.de", String(S.fs.de)); } catch (e) {}
+  applyFs();
+}
+
+/* ---------- 14 · Palette ---------- */
+let palOpen = false;
+function togglePalette(force) {
+  const on = force === undefined ? !palOpen : !!force;
+  palOpen = on;
+  $("#palette").classList.toggle("on", on);
+  $("#palette").setAttribute("aria-hidden", String(!on));
+  if (on) {
+    $("#pq").value = "";
+    renderResults("");
+    setTimeout(() => { try { $("#pq").focus(); } catch (e) {} }, 40);
+  }
+}
+function renderResults(q) {
+  const ql = q.trim().toLowerCase();
+  const hits = POEMS.filter(p =>
+    !ql || (p.title + " " + p.titleZh + " " + p.author + " " + p.authorZh).toLowerCase().includes(ql)
+  );
+  $("#pres").innerHTML = hits.length
+    ? hits.map(p => `<li data-i="${p.no}"><b>${esc(p.title)}</b><span>No. 0${p.no + 1} · ${p.year}</span></li>`).join("")
+    : `<li style="cursor:default;color:rgba(42,36,25,.45)">Nichts gefunden</li>`;
+  $$("#pres li[data-i]").forEach(li => {
+    li.addEventListener("click", () => {
+      const i = +li.dataset.i;
+      togglePalette(false);
+      if (S.view === "poem") { selectPoem(i); }
+      else { closeList(); openPoem(i); }
+    });
+  });
+  const first = $("#pres li[data-i]");
+  if (first) first.classList.add("sel");
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("on"), 2000);
+}
+
+/* ---------- 15 · Rückkehr in den Gang ---------- */
+function backToRoom() {
+  closePoem(true);
+  closeList();
+  S.view = "gallery";
+  S.fromList = false;
+  hoverMount = null;
+  if (S.mode === "glide") {
+    anim = null;
+    S.mode = "focus";
+  }
+  if (S.mode === "focus") exitFocus();
+  syncChrome();
+  updateScrim();
+}
+
+/* ---------- 16 · Rückfall ohne WebGL ---------- */
+function buildFallback() {
+  const fb = $("#fb");
+  if (!fb || fb.dataset.built) return;
+  fb.dataset.built = "1";
+  const row = document.createElement("div");
+  row.className = "fbrow";
+  POEMS.forEach((p, i) => {
+    const el = document.createElement("div");
+    el.className = "fbimg";
+    el.style.backgroundImage = `url("${SHEET_URL[i]}")`;
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-label", `${p.title} — ${p.author}`);
+    el.addEventListener("click", () => openPoem(i));
+    el.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPoem(i); }
+    });
+    row.appendChild(el);
+  });
+  fb.appendChild(row);
+  fb.addEventListener("wheel", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    fb.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 33 : 1);
+  }, { passive: false });
+  fb.addEventListener("pointerdown", e => e.stopPropagation());
+}
+
+/* ---------- 17 · Verdrahtung ---------- */
+function wireUI() {
+  const gallery = $("#gallery");
+  gallery.addEventListener("pointerdown", onDown);
+  gallery.addEventListener("pointermove", onMove);
+  gallery.addEventListener("pointerleave", () => { hoverMount = null; hideFloat(); });
+  gallery.addEventListener("pointerup", onUp);
+  gallery.addEventListener("pointercancel", () => { drag = null; gallery.classList.remove("dragging"); });
+
+  addEventListener("wheel", e => {
+    if (S.view !== "gallery") return;
+    if (S.mode === "glide") { e.preventDefault(); return; }
+    if (S.mode === "focus") exitFocus();
+    const unit = e.deltaMode === 1 ? 33 : 1;
+    target -= e.deltaY * unit * 0.0016;
+  }, { passive: false });
+
+  $("#sheet").addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+  $("#sheet").addEventListener("pointerdown", e => e.stopPropagation());
+
+  $("#prev").addEventListener("click", () => stepBy(-1));
+  $("#next").addEventListener("click", () => stepBy(1));
+
+  $$(".seg button").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.view === "list") openList(); else backToRoom();
+  }));
+
+  $$("[data-go]").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    if (a.dataset.go === "list") openList(); else backToRoom();
+  }));
+  $$("[data-info]").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    toast(`${a.dataset.info} wird noch gesetzt.`);
+  }));
+
+  $("#pq").addEventListener("input", e => renderResults(e.target.value));
+  $("#pq").addEventListener("keydown", e => {
+    const items = $$("#pres li[data-i]");
+    if (!items.length) return;
+    const cur = items.findIndex(li => li.classList.contains("sel"));
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const d = e.key === "ArrowDown" ? 1 : -1;
+      items.forEach(li => li.classList.remove("sel"));
+      items[(cur + d + items.length) % items.length].classList.add("sel");
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      (items[cur >= 0 ? cur : 0]).click();
+    }
+  });
+  $("#palette").addEventListener("click", e => { if (e.target.id === "palette") togglePalette(false); });
+
+  $("#shClose").addEventListener("click", () => closePoem());
+  $("#shPrev").addEventListener("click", () => sheetStep(-1));
+  $("#shNext").addEventListener("click", () => sheetStep(1));
+  $("#fsMinus").addEventListener("click", () => stepFs(-0.5));
+  $("#fsPlus").addEventListener("click", () => stepFs(0.5));
+
+  $("#backGal").addEventListener("click", backToRoom);
+  $("#backList").addEventListener("click", backToRoom);
+
+  /* Blatt-Taste der Navigation ist entfallen — ⌘K und die Pfeile bleiben */
+
+  addEventListener("keydown", e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault(); togglePalette(); return;
+    }
+    if (e.key === "Escape") {
+      if (palOpen) { togglePalette(false); return; }
+      if (S.view === "poem") { closePoem(); return; }
+      if (S.view === "list") { closeList(); return; }
+      if (S.mode === "focus") exitFocus();
+      return;
+    }
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea") return;
+    if (e.target && e.target.closest && e.target.closest(".sheet")) return;
+    if (S.view !== "gallery") return;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); stepBy(1); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); stepBy(-1); }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && renderer && !contextLost) {
+      onResize();
+      clock.getDelta();
+    }
+  });
+  addEventListener("resize", () => {
+    fitTitle();
+    applyFs();
+    if (S.mode === "focus") { if (isSmall()) positionFloatSmall(); else hideFloat(); }
+  });
+}
+
+/* ---------- 17 · Auftakt ---------- */
+function fitTitle() {
+  const h1 = $("h1");
+  if (!h1) return;
+  /* nur messen, wenn die Display-Schrift wirklich geladen ist — sonst verrechnet sich der Titel */
+  let ready = true;
+  try { ready = document.fonts.check('500 96px "EB Garamond"'); } catch (e) {}
+  if (!ready) return;
+  h1.style.fontSize = "";
+  const g = fitTitle.ctx || (fitTitle.ctx = document.createElement("canvas").getContext("2d"));
+  const F = '"EB Garamond", Garamond, "Times New Roman", serif';
+  const land = matchMedia("(orientation: landscape) and (max-height: 500px)").matches;
+  if (isSmall()) {
+    if (land) {
+      const base = Math.min(innerWidth * 0.11, innerHeight * 0.24);
+      g.font = `500 ${base}px ${F}`;
+      const w = g.measureText("NEUN GEDICHTE").width;
+      const maxW = innerWidth - 170;
+      h1.style.fontSize = (w > maxW ? base * maxW / w : base).toFixed(1) + "px";
+    } else {
+      const base = Math.min(innerWidth * 0.20, innerHeight * 0.17);
+      g.font = `500 ${base}px ${F}`;
+      const w = g.measureText("GEDICHTE").width;
+      const maxW = innerWidth - 30;
+      h1.style.fontSize = (w > maxW ? base * maxW / w : base).toFixed(1) + "px";
+    }
+    return;
+  }
+  const u = U();
+  const cap = matchMedia("(min-width:820px) and (max-aspect-ratio:1/1)").matches ? 132 : 150;
+  g.font = `500 ${cap * u}px ${F}`;
+  const nat = g.measureText("NEUN GEDICHTE").width;
+  const maxNat = 948 * u;             /* 853 px sichtbar, dazu scaleX(.9) */
+  const fs = nat > maxNat ? cap * u * maxNat / nat : cap * u;
+  h1.style.fontSize = fs.toFixed(1) + "px";
+}
+
+function introText(instant) {
+  const lines = $$(".rise");
+  const navItems = $$(".nav > *");
+  if (instant || RM) {
+    lines.forEach(l => { l.style.transform = "none"; });
+    navItems.forEach(n => { n.style.opacity = "1"; });
+    document.body.classList.add("lit");
+    return;
+  }
+  lines.forEach((el, i) => {
+    el.animate(
+      [{ transform: "translateY(105%)" }, { transform: "translateY(0)" }],
+      { duration: 1000, delay: 250 + i * 60, easing: "cubic-bezier(.2,.7,.2,1)", fill: "both" }
+    );
+  });
+  navItems.forEach((el, i) => {
+    el.animate(
+      [{ opacity: 0 }, { opacity: 1 }],
+      { duration: 800, delay: 250 + (lines.length + i) * 60, easing: "cubic-bezier(.2,.7,.2,1)", fill: "both" }
+    );
+  });
+  document.body.classList.add("lit");
+}
+
+function startIntro() {
+  if (introStarted) return;
+  introStarted = true;
+  const veil = $("#veil");
+  const walk = POSEW();
+  introText(false);
+  if (S.view !== "gallery" || S.mode !== "walk") return;
+  if (RM) {
+    Object.assign(cam, walk);
+    th = target = D0();
+    if (veil && galleryEl.classList.contains("ready3d")) veil.style.opacity = "0";
+    return;
+  }
+  th = D0() + 0.16;
+  target = th;
+  Object.assign(cam, { ...walk, r: walk.r - 0.35 });
+  anim = {
+    t0: performance.now(), dur: 1400,
+    from: { th, cam: { ...cam } },
+    to: { th: D0(), cam: { ...walk } },
+    ease: EASE.expo, poseOnly: false, onDone: null
+  };
+  if (veil && (galleryEl.classList.contains("ready3d") || galleryEl.classList.contains("no3d"))) veil.style.opacity = "0";
+}
+
+/* ---------- 18 · Start ---------- */
+function readLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+async function boot() {
+  const fde = parseFloat(readLS("tintenblatt.fs.de"));
+  if (fde) S.fs.de = clamp(fde, 13, 20);
+
+  buildList();
+  wireUI();
+  applySheetType();
+  applyFs();
+  loadNoto();
+  const threeP = loadThree();
+  // Font loading overlaps image requests instead of adding two serial waits.
+  const fontsP = (async () => {
+    if (!document.fonts) return;
+    try {
+      await Promise.race([document.fonts.ready, wait(1800)]);
+      await Promise.race([Promise.all([
+        document.fonts.load('500 96px "EB Garamond"'),
+        document.fonts.load('38px "EB Garamond"'),
+        document.fonts.load('italic 40px "EB Garamond"'),
+        document.fonts.load('400 28px "EB Garamond"')
+      ]), wait(1600)]);
+    } catch (e) {}
+  })();
+
+  /* die Wand wartet nur auf die Bilder, nicht auf die Schriften */
+  ART_IMGS = await loadArt();
+  await buildArt();
+  buildList();
+  buildFallback();
+  showFallback();
+  $("#veil").style.opacity = "0";
+
+  await fontsP;
+
+  fitTitle();
+  try { document.fonts.ready.then(fitTitle); } catch (e) {}
+  setTimeout(fitTitle, 1200);
+
+  applyFs();
+  // Font face swaps are native; do not rebuild the sheet while it is visible.
+
+  startIntro();
+
+  const T = await threeP;
+  if (T) {
+    THREE = T;
+    try {
+      initWorld();
+    } catch (e) { fallback(); }
+  } else {
+    fallback();
+  }
+}
+
+function fallback() {
+  buildFallback();
+  showFallback();
+  // No automatic scene rebuild while the reader is using the fallback.
+  // Context restoration is handled above, without replacing the scene.
+}
+
+boot();
+
+</script>
+</body>
+</html>

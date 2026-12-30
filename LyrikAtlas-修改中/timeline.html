@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="探索 1497–1923 年间的德语诗歌点阵，按年份发现诗人和作品。">
+<meta name="theme-color" content="#e8a6be">
+<title>时间轴 · LyrikAtlas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 44'%3E%3Cpath d='M25 20V2M21 20 17 5M17 21 9 9M13 22 3 15M29 20 33 5M33 21 41 9M37 22 47 15M2 23Q14 23 25 31Q36 23 48 23M2 28Q14 28 25 36Q36 28 48 28M2 33Q14 33 25 41Q36 33 48 33' fill='none' stroke='%239c3925' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="timeline.css">
+</head>
+<body data-page="timeline">
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html#home" aria-label="LyrikAtlas 首页">
+      <svg viewBox="0 0 50 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+<path d="M25 20V2M21 20 17 5M17 21 9 9M13 22 3 15M29 20 33 5M33 21 41 9M37 22 47 15"/>
+<path d="M2 23Q14 23 25 31Q36 23 48 23M2 28Q14 28 25 36Q36 28 48 28M2 33Q14 33 25 41Q36 33 48 33" stroke-width="2.7"/></svg>
+      <span class="brand-text">
+        <span class="brand-word">LyrikAtlas</span>
+        <span class="brand-subtitle">德语诗歌数字档案馆</span>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="index.html#home">首页</a>
+      <a href="interactive/index.html">诗歌互动体验馆</a>
+      <a href="poems.html">诗歌库</a>
+      <a href="authors.html">诗人馆</a>
+      <a href="timeline.html" aria-current="page">时间轴</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section id="app" aria-label="诗歌时间轴">
+  <aside class="chronicle">
+    <div class="period">
+      <h1>时间轴</h1>
+      <div class="dates" id="dates"></div>
+      <div id="total"></div>
+    </div>
+    <div class="year-jump">
+      <button id="prevYear" aria-label="上一个有诗歌的年份">←</button>
+      <label><span id="chosen"></span><select id="year" aria-label="选择馆藏年份"></select></label>
+      <button id="nextYear" aria-label="下一个有诗歌的年份">→</button>
+    </div>
+    <div class="year-list" aria-label="按年份跳转"></div>
+  </aside>
+  <div class="explorer">
+    <div id="field">
+      <canvas id="cloud" tabindex="0" aria-label="诗歌点阵。左右键切换年份，加减键缩放，回车查看诗歌。"></canvas>
+      <div id="highlights"></div>
+      <div id="guide" hidden><b></b><i></i></div>
+      <div id="peek" hidden></div>
+      <div class="tools">
+        <button id="reset" title="全部年代" aria-label="全部年代">↺</button>
+        <button id="out" aria-label="缩小时间轴">−</button>
+        <button id="in" aria-label="放大时间轴">+</button>
+      </div>
+      <div id="hint">上下滑动缩放 · 左右拖动浏览 · 点击圆点选诗</div>
+      <div id="preview" role="dialog" aria-label="诗歌预览" hidden>
+        <a id="readPoem">
+          <span class="poem-info"><small></small><strong lang="de"></strong><em></em><span>阅读原文 ↗</span></span>
+        </a>
+        <div class="more"><button id="prevPoem" aria-label="上一首">←</button><span></span><button id="nextPoem" aria-label="下一首">→</button><a id="allPoems">同年诗歌 ↗</a></div>
+        <button id="dismiss" aria-label="关闭预览">×</button>
+      </div>
+    </div>
+    <div id="rail">
+      <div id="epochs" aria-label="年代快捷选择"></div>
+      <div class="track"><div id="interval"></div>
+        <input type="range" id="lo" min="1497" max="1923" aria-label="起始年份">
+        <input type="range" id="hi" min="1497" max="1923" aria-label="结束年份">
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<script src="archive/catalog.js" onerror="document.querySelector('#app').innerHTML='目录加载失败，请检查网络后 <button onclick=location.reload()>重新加载</button>'"></script><script src="timeline.js"></script><script src="app.js"></script>
+</body>
+</html>

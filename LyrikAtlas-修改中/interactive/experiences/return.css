@@ -1,0 +1,30 @@
+a.hall-return {
+  position:fixed;
+  top:max(16px,env(safe-area-inset-top));
+  left:max(18px,env(safe-area-inset-left));
+  z-index:10000;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  box-sizing:border-box;
+  min-height:42px;
+  padding:0 15px;
+  border:1px solid #ffffff38;
+  border-radius:14px;
+  background:rgba(36,31,33,.78);
+  backdrop-filter:blur(12px);
+  box-shadow:0 4px 16px #211c201c;
+  color:#faf5ea;
+  font:500 14px/1.4 "PingFang SC","Microsoft YaHei",sans-serif;
+  letter-spacing:.04em;
+  text-decoration:none;
+  white-space:nowrap;
+  cursor:pointer;
+  pointer-events:auto;
+  touch-action:manipulation;
+}
+a.hall-return:hover,a.hall-return:focus-visible {background:#29262b}
+a.hall-return:focus-visible {outline:2px solid #eacf98;outline-offset:3px}
+@media(max-width:540px){
+  a.hall-return {top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));font-size:12px;gap:4px;padding:0 9px}
+}

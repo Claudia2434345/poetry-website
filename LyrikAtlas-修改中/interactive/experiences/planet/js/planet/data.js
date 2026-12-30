@@ -1,0 +1,133 @@
+// 德语诗歌地图 · 12 关
+// 每个槽位的几何字段（kind / scale / bounds / heading）与原「作品漫游」项目完全一致，
+// 因此 planet-surface.js 的十二面体顶点分配、落地高度、站立点、行走时长都不变，
+// 只换了名字、诗人、诗作 id 与文案。真实经纬度只进卡片，不参与摆位。
+export const LANDMARKS = [
+  {
+    id: 'emperor', heading: 0, view: [0, 38], model: 'emperor', hd: 'emperor-detail',
+    kind: 'building', scale: 3.2, bounds: [0.36, 1.0, 0.36],
+    level: 1, name: '法兰克福', nameDe: 'Frankfurt am Main', role: '歌德', poetDe: 'Johann Wolfgang von Goethe',
+    poetYears: '1749–1832', poem: 'textgrid.poem.54997', mode: 'read',
+    stamp: '序', note: '1749 年，歌德生于此城的鹿沟街。',
+    lat: 50.11, lon: 8.68, geo: '美因河畔的自由市，帝国加冕地',
+    category: '第 1 关 · 读', title: '读到末行', description: '法兰克福是这条诗路的起点。读完末行，第一枚印章落下。',
+  },
+  {
+    id: 'scholar', heading: 69, view: [0, 32], model: 'scholar', hd: 'scholar-detail',
+    kind: 'building', scale: 3.2, bounds: [0.36, 1.0, 0.36],
+    level: 2, name: '海德堡', nameDe: 'Heidelberg', role: '艾兴多夫', poetDe: 'Joseph von Eichendorff',
+    poetYears: '1788–1857', poem: 'textgrid.poem.59318', mode: 'reflect',
+    stamp: '城', note: '1807 至 1808 年，艾兴多夫在此城求学。',
+    lat: 49.41, lon: 8.71, geo: '内卡河畔的大学城',
+    category: '第 2 关 · 阅读回响', title: '冬日的回忆', description: '读完这首诗，选择最触动你的阅读感受。',
+  },
+  {
+    id: 'survivor', heading: -35, view: [0, 28], model: 'survivor', hd: 'survivor-detail',
+    kind: 'building', scale: 3.2, bounds: [0.36, 1.0, 0.36],
+    level: 3, name: '马尔巴赫', nameDe: 'Marbach am Neckar', role: '席勒', poetDe: 'Friedrich Schiller',
+    poetYears: '1759–1805', poem: 'textgrid.poem.26774', mode: 'reflect',
+    stamp: '塔', note: '1759 年，席勒生于此城。',
+    lat: 48.94, lon: 9.26, geo: '内卡河畔的小城，今有席勒档案馆',
+    category: '第 3 关 · 阅读回响', title: '理想与自由', description: '从不同角度阅读席勒描绘的理想。',
+  },
+  {
+    id: 'director', heading: -21, view: [15, 32], model: 'director', hd: 'director-detail',
+    kind: 'building', scale: 3.2, bounds: [0.36, 1.0, 0.36],
+    level: 4, name: '杜塞尔多夫', nameDe: 'Düsseldorf', role: '海涅', poetDe: 'Heinrich Heine',
+    poetYears: '1797–1856', poem: 'textgrid.poem.35004', mode: 'read',
+    stamp: '剑', note: '1797 年，海涅生于此城。',
+    lat: 51.23, lon: 6.78, geo: '莱茵河畔的商埠',
+    category: '第 4 关 · 读', title: '读到末行', description: '莱茵河畔的抒情短诗，一行一行读下去。',
+  },
+  {
+    id: 'drama_lead', heading: 21, view: [8, 40], model: 'drama_lead', hd: 'drama_lead-detail',
+    kind: 'building', scale: 3.2, bounds: [0.36, 1.0, 0.36],
+    level: 5, name: '图宾根', nameDe: 'Tübingen', role: '荷尔德林', poetDe: 'Friedrich Hölderlin',
+    poetYears: '1770–1843', poem: 'textgrid.poem.67031', mode: 'reflect',
+    stamp: '琴', note: '1788 至 1793 年，荷尔德林在此城的神学院求学。',
+    lat: 48.52, lon: 9.05, geo: '内卡河上游的大学城',
+    category: '第 5 关 · 阅读回响', title: '夜行者的声音', description: '感受夜色中交织的情绪。',
+  },
+  {
+    id: 'designer', heading: -69, view: [0, 30], model: 'designer', hd: 'designer-detail',
+    kind: 'building', scale: 3.2, bounds: [0.36, 1.0, 0.36],
+    level: 6, name: '胡苏姆', nameDe: 'Husum', role: '施托姆', poetDe: 'Theodor Storm',
+    poetYears: '1817–1888', poem: 'dta.poem.8175', mode: 'reflect',
+    stamp: '芦', note: '1817 年，施托姆生于此城。',
+    lat: 54.48, lon: 9.05, geo: '北海边的堤岸小城',
+    category: '第 6 关 · 阅读回响', title: '闲暇的美好', description: '选择你最想停留的诗中画面。',
+  },
+  {
+    id: 'phone_steward', heading: -173, view: [0, 25], model: 'phone_steward', hd: 'phone_steward-detail',
+    kind: 'building', scale: 3.2, bounds: [0.36, 1.0, 0.36],
+    level: 7, name: '施韦因富特', nameDe: 'Schweinfurt', role: '吕克特', poetDe: 'Friedrich Rückert',
+    poetYears: '1788–1866', poem: 'textgrid.poem.47004', mode: 'read',
+    stamp: '春', note: '1788 年，吕克特生于此城。',
+    lat: 50.05, lon: 10.23, geo: '美因河畔的旧帝国城市',
+    category: '第 7 关 · 读', title: '读到末行', description: '一首写给爱人的诗，读到最后一行。',
+  },
+  {
+    id: 'programmer', heading: 35, view: [15, 35], model: 'programmer', hd: 'programmer-detail',
+    kind: 'building', scale: 3.2, bounds: [0.36, 1.0, 0.36],
+    level: 8, name: '法勒斯莱本', nameDe: 'Fallersleben', role: '霍夫曼·冯·法勒斯莱本', poetDe: 'August Heinrich Hoffmann von Fallersleben',
+    poetYears: '1798–1874', poem: 'textgrid.poem.43496', mode: 'reflect',
+    stamp: '歌', note: '1798 年，霍夫曼·冯·法勒斯莱本生于此城。',
+    lat: 52.42, lon: 10.72, geo: '下萨克森的小镇',
+    category: '第 8 关 · 阅读回响', title: '春天的消息', description: '感受布谷鸟歌声中的盼望。',
+  },
+  {
+    id: 'curator', heading: 173, view: [12, 48], model: 'curator', hd: 'curator-detail',
+    kind: 'building', scale: 3.2, bounds: [0.36, 1.0, 0.36],
+    level: 9, name: '柏林', nameDe: 'Berlin', role: '冯塔纳', poetDe: 'Theodor Fontane',
+    poetYears: '1819–1898', poem: 'textgrid.poem.48183', mode: 'reflect',
+    stamp: '园', note: '1844 年起，冯塔纳长居此城。',
+    lat: 52.52, lon: 13.40, geo: '施普雷河畔的都城',
+    category: '第 9 关 · 阅读回响', title: '花园里的相遇', description: '留住令你印象最深的一个画面。',
+  },
+  {
+    id: 'wizard', heading: -77, view: [0, 25], model: 'wizard', hd: 'wizard-detail',
+    kind: 'building', scale: 3.2, bounds: [0.36, 1.0, 0.36],
+    level: 10, name: '苏黎世', nameDe: 'Zürich', role: '凯勒', poetDe: 'Gottfried Keller',
+    poetYears: '1819–1890', poem: 'textgrid.poem.50727', mode: 'read',
+    stamp: '湖', note: '1819 年，凯勒生于此城。',
+    lat: 47.37, lon: 8.54, geo: '苏黎世湖畔的城邦',
+    category: '第 10 关 · 读', title: '读到末行', description: '湖上的春天，读到末行。',
+  },
+  {
+    id: 'racer', heading: 60, view: [24, 32], model: 'racer', hd: 'racer-detail',
+    kind: 'building', scale: 3.2, bounds: [0.36, 1.0, 0.36],
+    level: 11, name: '维也纳', nameDe: 'Wien', role: '格里尔帕策', poetDe: 'Franz Grillparzer',
+    poetYears: '1791–1872', poem: 'textgrid.poem.44286', mode: 'reflect',
+    stamp: '夜', note: '1791 年，格里尔帕策生于此城。',
+    lat: 48.21, lon: 16.37, geo: '多瑙河畔的帝国都城',
+    category: '第 11 关 · 阅读回响', title: '寓言里的友谊', description: '从故事和结尾警句中选择你的阅读角度。',
+  },
+  {
+    id: 'planner', heading: 77, view: [0, 30], model: 'planner', hd: 'planner-detail',
+    kind: 'building', scale: 3.2, bounds: [0.36, 1.0, 0.36],
+    level: 12, name: '布雷斯劳', nameDe: 'Breslau', role: '西勒修斯', poetDe: 'Angelus Silesius',
+    poetYears: '1624–1677', poem: 'textgrid.poem.32014', mode: 'pair',
+    stamp: '珠', note: '1624 年，西勒修斯生于此城；此地今属波兰，名弗罗茨瓦夫。',
+    lat: 51.11, lon: 17.03, geo: '奥得河畔的城，今属波兰',
+    category: '第 12 关 · 对照', title: '两首四行警句对读', description: '两首四行警句并置，读完落最后一枚印章。',
+  },
+];
+
+// 每关「再读」两首：同作者、年代最近、不与本页其他关重复（离线从 poems_index.json 选出）
+export const REREAD = {
+  'textgrid.poem.54997': ['textgrid.poem.54998', 'textgrid.poem.55000'],
+  'textgrid.poem.59318': ['textgrid.poem.59373', 'textgrid.poem.59386'],
+  'textgrid.poem.26774': ['textgrid.poem.26655', 'textgrid.poem.26659'],
+  'textgrid.poem.35004': ['textgrid.poem.35003', 'textgrid.poem.35002'],
+  'textgrid.poem.67031': ['textgrid.poem.67029', 'textgrid.poem.67030'],
+  'dta.poem.8175': ['dta.poem.8146', 'dta.poem.8147'],
+  'textgrid.poem.47004': ['textgrid.poem.46505', 'textgrid.poem.46506'],
+  'textgrid.poem.43496': ['textgrid.poem.43494', 'textgrid.poem.43495'],
+  'textgrid.poem.48183': ['textgrid.poem.48181', 'textgrid.poem.48182'],
+  'textgrid.poem.50727': ['textgrid.poem.50814', 'textgrid.poem.50816'],
+  'textgrid.poem.44286': ['textgrid.poem.44283', 'textgrid.poem.44284'],
+  'textgrid.poem.32014': ['textgrid.poem.31774', 'textgrid.poem.31775'],
+};
+
+// 第 12 关对读的第二首（同样四行警句）
+export const PAIR_SECOND = { 'textgrid.poem.32014': 'textgrid.poem.32156' };

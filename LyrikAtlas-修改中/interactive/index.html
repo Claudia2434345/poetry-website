@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>诗歌互动体验馆 · LyrikAtlas</title><meta name="description" content="循着地图、意象与图像，以四种方式走近德语诗歌。"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="style.css"></head>
+<body class="interactive-hall"><header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html#home" aria-label="LyrikAtlas 首页">
+      <svg viewBox="0 0 50 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+<path d="M25 20V2M21 20 17 5M17 21 9 9M13 22 3 15M29 20 33 5M33 21 41 9M37 22 47 15"/>
+<path d="M2 23Q14 23 25 31Q36 23 48 23M2 28Q14 28 25 36Q36 28 48 28M2 33Q14 33 25 41Q36 33 48 33" stroke-width="2.7"/></svg>
+      <span class="brand-text">
+        <span class="brand-word">LyrikAtlas</span>
+        <span class="brand-subtitle">德语诗歌数字档案馆</span>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="../index.html#home">首页</a>
+      <a href="index.html" aria-current="page">诗歌互动体验馆</a>
+      <a href="../poems.html">诗歌库</a>
+      <a href="../authors.html">诗人馆</a>
+      <a href="../timeline.html">时间轴</a>
+    </nav>
+  </div>
+</header>
+<main>
+<script>
+  // Keep the original artwork available if a responsive image is missing.
+  document.addEventListener('error', event => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement)) return;
+    image.closest('picture')?.querySelectorAll('source').forEach(el => el.remove());
+    if (image.hasAttribute('srcset')) image.removeAttribute('srcset');
+  }, true);
+</script>
+<section class="collection" aria-label="四个互动体验">
+<picture class="room-art" aria-hidden="true">
+  <source media="(max-width: 839px)" type="image/webp" srcset="assets/record-room-small.webp">
+  <source type="image/webp" srcset="assets/record-room.webp">
+  <img src="assets/record-room.png" alt="" decoding="async" fetchpriority="high">
+</picture>
+<div class="collection-top"><h2>探索全部体验</h2><span>4 个互动空间</span></div><div class="cards-window" tabindex="0" aria-label="横向浏览四个互动体验"><div class="cards">
+<a class="card" href="experiences/planet/index.html"><div class="picture"><img src="assets/planet.jpg" srcset="assets/planet-480.webp 480w, assets/planet-960.webp 960w" sizes="(max-width: 580px) calc(100vw - 72px), (max-width: 839px) 310px, min(18vw, 275px)" decoding="async" fetchpriority="high" alt="秋色中的诗歌星球，河流环绕着德国城市的微缩建筑"></div><div class="card-body"><p class="type">GEDICHTPLANET</p><h3>诗歌星球</h3><p class="description">漫游十二城，以诗为风景</p><span class="enter">进入</span></div></a>
+<a class="card" href="experiences/motif/index.html"><div class="picture"><img src="assets/motif.jpg" srcset="assets/motif-480.webp 480w, assets/motif-960.webp 960w" sizes="(max-width: 580px) calc(100vw - 72px), (max-width: 839px) 310px, min(18vw, 275px)" decoding="async" loading="lazy" alt="玻璃展柜里的沙漏、头骨与烛台"></div><div class="card-body"><p class="type">DIE SPRACHE DER DINGE</p><h3>意象博物馆</h3><p class="description">烛火与蓝花，聆听物之言</p><span class="enter">进入</span></div></a>
+<a class="card" href="experiences/gallery/index.html"><div class="picture gallery"><img src="assets/gallery.jpg" srcset="assets/gallery-480.webp 480w, assets/gallery-960.webp 960w" sizes="(max-width: 580px) calc(100vw - 72px), (max-width: 839px) 310px, min(18vw, 275px)" decoding="async" loading="lazy" alt="诗画长廊的弧形展厅与墙上画作"></div><div class="card-body"><p class="type">TINTENBLATT</p><h3>诗画长廊</h3><p class="description">随一画驻足，徜徉诗画间</p><span class="enter">进入</span></div></a>
+<a class="card" href="experiences/sandbox/index.html"><div class="picture"><img src="assets/sandbox.jpg" srcset="assets/sandbox-480.webp 480w, assets/sandbox-960.webp 960w" sizes="(max-width: 580px) calc(100vw - 72px), (max-width: 839px) 310px, min(18vw, 275px)" decoding="async" loading="lazy" alt="河流、桥梁和古典建筑构成的德国文学微缩城镇"></div><div class="card-body"><p class="type">LITERATURATLAS</p><h3>文学沙盘</h3><p class="description">纵览文学之城，寻访诗人踪迹</p><span class="enter">进入</span></div></a>
+</div></div></section></main>
+<script src="carousel.js" defer></script>
+</body></html>
