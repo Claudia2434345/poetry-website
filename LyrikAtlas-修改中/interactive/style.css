@@ -73,3 +73,18 @@ main{color:#24332f;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","M
   .interactive-hall .card h3{font-size:18px;margin-bottom:6px}
   .interactive-hall .card .description{line-height:1.5;margin-bottom:10px}
 }
+
+/* The preview and the full image always share their crop, including on phones. */
+.room-art,.interactive-hall .picture{
+  background-image:var(--still);
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+}
+.room-art{background-position:center 40%}
+@media(max-width:839px){.room-art{background-position:center 45%}}
+.progressive .interactive-hall :is(.room-art,.picture) img{
+  opacity:0;
+  transition:opacity .38s ease;
+}
+.progressive .interactive-hall :is(.room-art,.picture) img.decoded{opacity:1}

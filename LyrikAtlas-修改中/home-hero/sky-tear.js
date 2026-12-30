@@ -185,7 +185,9 @@
   function draw(now) {
     frameId = null;
     if (!scene || !visible) return;
-    startedAt ??= now;
+    // When the static painting has already been visible, join the animation
+    // at the matching open frame instead of abruptly closing the tear again.
+    startedAt ??= now - (now > 650 && !document.querySelector('#opening[open]') ? 1850 : 0);
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;

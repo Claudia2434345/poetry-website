@@ -8,10 +8,10 @@ body[data-page="index"] .site-header {
   min-height: calc(100vh - var(--header-h));
   min-height: calc(100svh - var(--header-h));
   overflow: hidden;
-  background: #17608a url("sky-preview.webp") 52% center / cover no-repeat;
+  background: #17608a var(--still) 52% center / cover no-repeat;
 }
 
-.home-hero__sky {
+.home-hero__poster, .home-hero__sky {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -40,4 +40,10 @@ body[data-page="index"] .site-header {
   white-space: nowrap;
   text-shadow: 0 1px 5px rgba(255, 255, 255, .55);
   pointer-events: none;
+}
+
+.home-hero__poster{object-fit:cover;object-position:52% center}
+.home-hero__poster.decoded{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  .home-hero__poster,.home-hero__sky{transition:opacity .4s ease}
 }

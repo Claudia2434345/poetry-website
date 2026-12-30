@@ -10,6 +10,23 @@ const catalog = vm.runInNewContext(source('catalog.js') + ';catalog');
 const ids = [...source('../app.js').split('const openingPoems=new Map([')[1].split('].map(')[0].matchAll(/'([^']+)'/g)].map(m => m[1]);
 const initial = ids.map(id => catalog.find(row => row.id===id));
 if (initial.length!==20 || initial.some(r=>!r)) throw new Error('Missing opening poem');
+// Keep first views independent of a second trip for the complete catalogue.
+function embed(page, name, data) {
+  const file = path.join(dir, '..', page+'.html');
+  const html = fs.readFileSync(file,'utf8');
+  const marker = /<script id="first-shelf">[\s\S]*?<\/script>/;
+  if (!marker.test(html)) throw new Error('Missing shelf in '+page);
+  const json = JSON.stringify(data).replaceAll('<','\\u003c');
+  fs.writeFileSync(file, html.replace(marker, () => '<script id="first-shelf">const '+name+'='+json+';</script>'));
+}
+const openingText = {}, byYear = new Map();
+const cityPoems = [...source('../interactive/experiences/planet/index.html')
+  .matchAll(/read\.html\?id=([\w.]+)/g)].map(m=>m[1]);
+const quickReads = new Set([...ids,...cityPoems]);
+// Match the stable ranking used for the first poem of each year in timeline.js.
+for (const {id,t,a,y} of initial.concat(catalog)) {
+  if (!byYear.has(y)) byYear.set(y,{id,t,a,y,count:0});
+}
 const authors = new Map(), names = [...new Set(catalog.map(r=>r.a))];
 const exceptions = {}, ranges = [], titles = [];
 let volume, previous=0, parts;
@@ -26,6 +43,8 @@ for (const {id, t, a, y, s, v} of catalog) {
     parts=volumes[v]; volume=v;
   }
   if (parts[id][0][1]!==t) exceptions[id]=t;
+  byYear.get(y).count++;
+  if (quickReads.has(id)) openingText[id]=[{id,t,a,y,s,v},parts[id]];
   // Adjacent poems usually share their date and author. Invalid IDs are
   // rejected by looking up the exact key in the original volume.
   const author=names.indexOf(a), last=ranges.at(-1);
@@ -34,7 +53,13 @@ for (const {id, t, a, y, s, v} of catalog) {
   titles.push([num,t,author,y,v,s==='dta'?0:1]);
   previous=num;
 }
-save('overview.js','const overview='+JSON.stringify({total:catalog.length,authors:[...authors.values()],initial})+';');
+const overview = {total:catalog.length,authors:[...authors.values()],initial};
+if (Object.keys(openingText).length!==quickReads.size) throw new Error('Unknown reading link');
+save('overview.js','const overview='+JSON.stringify(overview)+';');
+embed('poems','overview',overview);
+embed('authors','overview',{authors:overview.authors});
+embed('read','openingText',openingText);
+embed('timeline','yearOverview',[...byYear.values()]);
 save('reader.js',`const readerIndex=(()=>{
  const names=${JSON.stringify(names)}, ranges=${JSON.stringify(ranges)}, exceptions=${JSON.stringify(exceptions)};
  return id=>{

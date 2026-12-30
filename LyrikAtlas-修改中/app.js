@@ -317,9 +317,17 @@ function save(name,text){
 }
 async function read(){
  const id=get('id');
- const r=typeof readerIndex==='function'?readerIndex(id):catalog.find(x=>x.id===id);
- if(r)await load(r.v);
- const parts=r&&volumes[r.v][id];
+ let r,parts;
+ if(typeof openingText!=='undefined'&&Object.hasOwn(openingText,id)){
+  [r,parts]=openingText[id];
+ }else{
+  if(typeof readerIndex==='undefined')await loadIndex('reader').catch(()=>loadIndex('catalog'));
+  r=typeof readerIndex==='function'?readerIndex(id):catalog.find(x=>x.id===id);
+  if(r){
+   await load(r.v);
+   parts=volumes[r.v][id];
+  }
+ }
  if(!parts){
   app.innerHTML=`<div class="empty">${eyebrow('未找到')}<h2>没有这首诗的记录</h2><p>它可能不在当前馆藏版本中，请返回诗歌库重新选择。</p><a class="button" href="poems.html">返回诗歌库</a></div>`;
   return;
@@ -376,9 +384,7 @@ async function init(){
  try{
   const page=document.body.dataset.page;
   const listing=page==='authors'||page==='poems';
-  if((listing&&typeof overview==='undefined')||
-     (page==='read'&&typeof readerIndex==='undefined')||
-     (page==='timeline'&&typeof catalog==='undefined'))await loadIndex('catalog');
+  if(listing&&typeof overview==='undefined')await loadIndex('catalog');
   if(listing)prepareAuthors();
   await ({authors:poets,poems:library,timeline:window.timeline,read})[page]();
  }

@@ -6,14 +6,12 @@ function timeline(){
  const first=+lo.min,last=+hi.max,extent=last-first+1;
  const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const shelf=new Map();
- for(const r of catalog){
-  if(!shelf.has(r.y))shelf.set(r.y,[]);
-  shelf.get(r.y).push(r);
- }
+ // The annual summaries have the exact counts needed to lay out the field.
+ // Until titles arrive, each year's dots open its actual first poem.
+ const counts=new Map(yearOverview.map(r=>[r.y,r.count]));
+ let shelf=new Map(yearOverview.map(r=>[r.y,[r]]));
  const years=[...shelf.keys()].sort((a,b)=>a-b);
  const rank=r=>openingPoems.get(r.id)??Infinity;
- for(const books of shelf.values())books.sort((a,b)=>rank(a)-rank(b));
  const nearest=(year,choices=years)=>choices.reduce((a,b)=>Math.abs(b-year)<Math.abs(a-year)?b:a);
  const author=r=>displayAuthor(authorKey(r.a));
  const title=r=>cleanTitle(r.t)||r.f||'无题';
@@ -43,7 +41,7 @@ function timeline(){
  field.style.setProperty('--grain','url('+paper.toDataURL()+')');
 
  $('#year').innerHTML=years.map(y=>`<option>${y}</option>`).join('');
- list.innerHTML=years.map(y=>`<button data-year="${y}">${y}<small>${num(shelf.get(y).length)} 首</small></button>`).join('');
+ list.innerHTML=years.map(y=>`<button data-year="${y}">${y}<small>${num(counts.get(y))} 首</small></button>`).join('');
  function selectYear(y,scroll=true){
   year=y;
   $('#chosen').textContent=y;
@@ -59,7 +57,7 @@ function timeline(){
  }
  function header(){
   $('#dates').innerHTML=start===end?String(start):`${start}<span>${end}</span>`;
-  $('#total').textContent=num(active.reduce((sum,y)=>sum+shelf.get(y).length,0))+' 首诗歌';
+  $('#total').textContent=num(active.reduce((sum,y)=>sum+counts.get(y),0))+' 首诗歌';
   $('#out').disabled=span()===extent;$('#in').disabled=span()===1;
   lo.value=start;hi.value=end;
   $('#interval').style.left=(start-first)/(extent-1)*100+'%';
@@ -83,7 +81,7 @@ function timeline(){
   read.querySelector('strong').textContent=title(r);
   read.querySelector('small').textContent=year;
   read.querySelector('em').textContent=author(r);
-  $('.more span').textContent=num(i+1)+' / '+num(books.length);
+  $('.more span').textContent=num(i+1)+' / '+num(counts.get(year));
   $('#prevPoem').disabled=$('#nextPoem').disabled=books.length===1;
   $('#allPoems').href='poems.html?years='+year;
   const opening=panel.hidden;
@@ -111,30 +109,30 @@ function timeline(){
 
  // At wide scales each column samples its years. At close range every poem gets its own dot.
  function layout(){
-  const count=active.reduce((n,y)=>n+shelf.get(y).length,0);
+  const count=active.reduce((n,y)=>n+counts.get(y),0);
   individual=span()===1||(span()<=12&&count<width*height/43);
   const result=[],mid=height*.52;
   if(individual){
-   const cell=width/span(),max=Math.max(...active.map(y=>shelf.get(y).length));
+   const cell=width/span(),max=Math.max(...active.map(y=>counts.get(y)));
    const pitch=clamp(Math.sqrt(cell*height*.56/max),2.5,Math.min(54,cell*.8));
    for(const y of active){
-    const a=shelf.get(y),cols=Math.max(1,Math.floor(cell/pitch)),rows=Math.ceil(a.length/cols);
+    const a=shelf.get(y),total=counts.get(y),cols=Math.max(1,Math.floor(cell/pitch)),rows=Math.ceil(total/cols);
     const step=Math.min(pitch,height*.76/rows);
-    a.forEach((r,i)=>{
-     const row=Math.floor(i/cols),n=Math.min(cols,a.length-row*cols);
+    for(let i=0;i<total;i++){
+     const r=a[i]||a[0],row=Math.floor(i/cols),n=Math.min(cols,total-row*cols);
      result.push({x:xFor(y)+(i%cols-(n-1)/2)*pitch,y:mid+(row-(rows-1)/2)*step,r,size:Math.min(12,step*.33)});
-    });
+    }
    }
    return result;
   }
   const columns=Math.max(1,Math.floor(width/6)),step=width/columns;
   const bins=Array.from({length:columns},()=>[]);
   for(const y of active){
-   const a=shelf.get(y);
-   a.forEach((r,j)=>{
-    const i=Math.floor((y-start+(j+.5)/a.length)/span()*columns);
-    bins[Math.min(columns-1,i)].push(r);
-   });
+   const a=shelf.get(y),total=counts.get(y);
+   for(let j=0;j<total;j++){
+    const i=Math.floor((y-start+(j+.5)/total)/span()*columns);
+    bins[Math.min(columns-1,i)].push(a[j]||a[0]);
+   }
   }
   // A short weighted average keeps isolated large editions from obscuring nearby years.
   const weights=[1,2,3,4,5,4,3,2,1];
@@ -177,7 +175,7 @@ function timeline(){
   if(individual)return;
   const count=clamp(Math.floor(width/202),1,5);
   const placed=[];
-  const candidates=active.map(y=>shelf.get(y)[0]).sort((a,b)=>rank(a)-rank(b)||shelf.get(b.y).length-shelf.get(a.y).length);
+  const candidates=active.map(y=>shelf.get(y)[0]).sort((a,b)=>rank(a)-rank(b)||counts.get(b.y)-counts.get(a.y));
   for(const r of candidates){
    const x=xFor(r.y);
    if(x<72||x>width-72||placed.some(px=>Math.abs(x-px)<Math.min(width/count*.8,160)))continue;
@@ -186,7 +184,7 @@ function timeline(){
    b.className='marker';b.style.left=x+'px';b.style.top=y+'px';
    b.innerHTML=`<span><b>${esc(title(r))}</b><small>${esc(author(r))} · ${r.y}</small></span>`;
    b.onpointerenter=()=>{clearHover();selectYear(r.y)};
-   b.onclick=()=>show(r,x,y);
+   b.onclick=()=>show(shelf.get(r.y)[0],x,y);
    pins.append(b);placed.push(x);
    if(placed.length===count)break;
   }
@@ -405,8 +403,36 @@ function timeline(){
  }
  resize();
  document.fonts.ready.then(()=>selectYear(year));
- const restored=shelf.get(year).find(r=>r.id===get('poem'));
- if(restored)show(restored);
+ let restoreId=get('poem');
+ const cancelRestore=()=>{restoreId=''};
+ if(restoreId){
+  for(const event of ['keydown','pointerdown','wheel'])app.addEventListener(event,cancelRestore,{once:true,passive:true});
+ }
+ async function completeShelf(){
+  try{
+   await loadIndex('titles').catch(()=>loadIndex('catalog'));
+  }catch{
+   // The year list, zoom controls and one reading per year remain available.
+   $('#hint').textContent='每年可预览一首诗 · 点击圆点阅读';
+   window.addEventListener('online',completeShelf,{once:true});
+   return;
+  }
+  const full=new Map(years.map(y=>[y,[]]));
+  for(const r of catalog)full.get(r.y).push(r);
+  for(const books of full.values())books.sort((a,b)=>rank(a)-rank(b));
+  shelf=full;
+  // Keep the current animation, zoom and selection. Only update the records.
+  const records=layout();
+  dots.forEach((dot,i)=>{dot.r=records[i].r});
+  clearHover();
+  $('#hint').textContent='上下滑动缩放 · 左右拖动浏览 · 点击圆点选诗';
+  if(card)show(shelf.get(card.y)[0]);
+  else if(restoreId){
+   const restored=shelf.get(year).find(r=>r.id===restoreId);
+   if(restored)show(restored);
+  }
+ }
+ completeShelf();
  new ResizeObserver(()=>{
   if(width!==field.clientWidth||height!==field.clientHeight)resize();
  }).observe(field);
