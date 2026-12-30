@@ -1,4 +1,3 @@
-@import "../fonts/alegreya.css";
 *{box-sizing:border-box}
 :root{--paper:#fff6e7;--ink:var(--paper);--rgb:255,246,231;--serif:"Atlas Alegreya","Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;--roman:"Atlas Alegreya",Baskerville,"Times New Roman",serif;--edge:3.8vw;--gold:#e3c18a;--tile:clamp(68px,9vh,90px);--gap:10px}
 body{margin:0;background:#130e0e;color:var(--ink);font:14px "Atlas Alegreya","PingFang SC","Microsoft Yahei",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}

@@ -3,5 +3,5 @@
   font-family: 'EB Garamond';
   font-style: normal;
   font-weight: 400;
-  src: url(eb.ttf);
+  src: local("EB Garamond"), url(eb.ttf) format("embedded-opentype");
 }

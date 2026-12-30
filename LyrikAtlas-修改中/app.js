@@ -24,12 +24,29 @@ const isUnknown=name=>authorKey(name)===unknownAuthor;
 const authorLast=(a,b)=>Number(isUnknown(a))-Number(isUnknown(b));
 const collator=new Intl.Collator('de');
 const authors=new Map();
-for(const r of catalog){
- const name=authorKey(r.a);
- if(!authors.has(name))authors.set(name,{name,min:r.y,max:r.y,n:0});
- const a=authors.get(name); a.min=Math.min(a.min,r.y);a.max=Math.max(a.max,r.y);a.n++;
+let names;
+function loadIndex(file){
+ return new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='archive/'+file+'.js';
+  script.onload=resolve;
+  script.onerror=reject;
+  document.head.append(script);
+ });
 }
-const names=[...authors.keys()].sort((a,b)=>authorLast(a,b)||collator.compare(a,b));
+function prepareAuthors(){
+ if(typeof overview!=='undefined'){
+  for(const a of overview.authors)authors.set(a.name,a);
+ }else{
+  for(const r of catalog){
+   const name=authorKey(r.a);
+   if(!authors.has(name))authors.set(name,{name,min:r.y,max:r.y,n:0});
+   const a=authors.get(name);
+   a.min=Math.min(a.min,r.y);a.max=Math.max(a.max,r.y);a.n++;
+  }
+ }
+ names=[...authors.keys()].sort((a,b)=>authorLast(a,b)||collator.compare(a,b));
+}
 // 诗歌库默认顺序的前 20 首，编号对应本地馆藏中的具体版本。
 const openingPoems=new Map([
  'dta.poem.14596','textgrid.poem.55081','textgrid.poem.55932','dta.poem.11528',
@@ -233,7 +250,14 @@ async function library(){
   out.innerHTML=`<div class="empty">${eyebrow('年份格式')}<h2>请检查年份区间</h2><p>${esc(error)}</p><a class="button" href="poems.html">查看全部诗歌</a></div>`;
   return;
  }
- let rows=catalog.filter(r=>r.y>=start&&r.y<=end&&(!selectedAuthor||selectedAuthor===authorKey(r.a)));
+ // The unfiltered first page is already ranked in the small overview.
+ const firstPage=!q&&!selectedAuthor&&start===1497&&end===1923&&!get('sort')
+  && (parseInt(get('page'),10)||1)===1 && typeof overview!=='undefined';
+ if(!firstPage&&typeof catalog==='undefined'){
+  out.innerHTML='<div class="loading"><p>正在读取诗歌目录…</p></div>';
+  await loadIndex('titles').catch(()=>loadIndex('catalog'));
+ }
+ let rows=firstPage?overview.initial.slice():catalog.filter(r=>r.y>=start&&r.y<=end&&(!selectedAuthor||selectedAuthor===authorKey(r.a)));
  const hits=new Map();
  if(q&&field==='text'){
  const ids=[...new Set(rows.map(r=>r.v))];
@@ -267,12 +291,13 @@ async function library(){
   out.innerHTML='<div class="empty no-results" role="status"><h2>无结果</h2></div>';
   return;
  }
- const total=Math.ceil(rows.length/20),page=Math.max(1,Math.min(total,parseInt(get('page'))||1));
+ const count=firstPage?overview.total:rows.length;
+ const total=Math.ceil(count/20),page=Math.max(1,Math.min(total,parseInt(get('page'))||1));
  const href=p=>link('poems',{page:p},true);
  const fromN=(page-1)*20+1,toN=Math.min(page*20,rows.length);
- const filtered=rows.length<catalog.length;
+ const filtered=!firstPage&&count<catalog.length;
  out.innerHTML=`<div class="results-bar">
-  <p class="result-count">${filtered?`找到 <strong>${num(rows.length)}</strong> 首`:`全部馆藏 <strong>${num(rows.length)}</strong> 首`}</p>
+  <p class="result-count">${filtered?`找到 <strong>${num(count)}</strong> 首`:`全部馆藏 <strong>${num(count)}</strong> 首`}</p>
   <p class="result-range">第 ${num(fromN)}–${num(toN)} 首 · 共 ${num(total)} 页</p>
  </div>`+
  rows.slice((page-1)*20,page*20).map(r=>`<a class="row" href="${link('read',{id:r.id},true)}">
@@ -291,13 +316,15 @@ function save(name,text){
  const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 async function read(){
- const r=catalog.find(x=>x.id===get('id'));
- if(!r){
+ const id=get('id');
+ const r=typeof readerIndex==='function'?readerIndex(id):catalog.find(x=>x.id===id);
+ if(r)await load(r.v);
+ const parts=r&&volumes[r.v][id];
+ if(!parts){
   app.innerHTML=`<div class="empty">${eyebrow('未找到')}<h2>没有这首诗的记录</h2><p>它可能不在当前馆藏版本中，请返回诗歌库重新选择。</p><a class="button" href="poems.html">返回诗歌库</a></div>`;
   return;
  }
- await load(r.v);
- const parts=volumes[r.v][r.id];
+ r.t??=parts[0][1];
  document.title=cleanTitle(r.t)+' · LyrikAtlas';
  const format=p=>(p[1]!==r.t?p[1]+'\n\n':'')+p[2].map(lines=>lines.join('\n')).join('\n\n');
  const text=parts.map(format).join('\n\n');
@@ -346,7 +373,15 @@ async function read(){
  document.querySelector('#download').onclick=()=>save(r.id+'.txt',[r.t,author,r.y,text,sources.join(' · '),r.id].join('\n\n'));
 }
 async function init(){
- try{await ({authors:poets,poems:library,timeline:window.timeline,read})[document.body.dataset.page]()}
- catch(error){console.error(error);app.innerHTML=`<div class="empty"><h2>无法读取馆藏</h2><p>请确认 archive 文件夹完整，并与网页放在同一目录下。</p></div>`}
+ try{
+  const page=document.body.dataset.page;
+  const listing=page==='authors'||page==='poems';
+  if((listing&&typeof overview==='undefined')||
+     (page==='read'&&typeof readerIndex==='undefined')||
+     (page==='timeline'&&typeof catalog==='undefined'))await loadIndex('catalog');
+  if(listing)prepareAuthors();
+  await ({authors:poets,poems:library,timeline:window.timeline,read})[page]();
+ }
+ catch(error){console.error(error);app.innerHTML=`<div class="empty"><h2>无法读取馆藏</h2><p>请检查网络连接后重试。</p><p><button type="button" onclick="location.reload()">重新加载</button></p></div>`}
 }
 init();

@@ -104,7 +104,7 @@ async function show(){
   body.classList.add('sceneReady')
  }catch(err){
   if(e!==eras[index])return
-  console.error(err)
+  location.replace('../../../epochen/index.html')
   loading=null
   $('#model').hidden=true
   $('#markers').replaceChildren()

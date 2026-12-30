@@ -287,8 +287,8 @@
     try {
       await image.decode();
     } catch (error) {
-      if (!source.endsWith('-small.webp')) throw error;
-      image.src = source.replace('-small.webp', '.webp');
+      if (!/layer1-(small\.webp|medium\.avif)$/.test(source)) throw error;
+      image.src = 'home-hero/layer1.webp';
       await image.decode();
     }
     return image;

@@ -4,7 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tintenblatt — Neun Gedichte</title>
-<link rel="stylesheet" href="eb.css">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="eb.css?v=2">
+<script>
+if(location.protocol!=='file:'){
+  const module = document.createElement('link');
+  module.rel = 'modulepreload';
+  module.href = './three.module.min.js';
+  module.fetchPriority = 'high';
+  document.head.append(module);
+}
+</script>
 
 <style>
 /* ============================================================
@@ -692,16 +702,26 @@ function paintPlate(i, image) {
   if (SHEET_TEX[i]) SHEET_TEX[i].needsUpdate = true;
 }
 
-async function upgradePlate(i) {
-  failedPlates.delete(i);
+// A small wall image is sufficient for distant frames. Prioritize the original
+// texture when a painting is approached or selected, including in 2D mode.
+const artLevel = PREVIEWS.map(() => 0);
+const pendingArt = new Map();
+async function upgradePlate(i, level = 2) {
+  if (artLevel[i] >= level || pendingArt.get(i) >= level) return;
+  pendingArt.set(i, level);
   const name = String(i + 1);
-  const priority = i === 0 || i === 8 ? "high" : "low";
-  const image = await loadPlate(name + (compactArt ? "-small.webp" : ".webp"), priority)
+  const priority = level === 2 ? "high" : "low";
+  const suffix = level === 1 ? "-wall.webp" : compactArt ? "-small.webp" : ".webp";
+  const image = await loadPlate(name + suffix, priority)
              || await loadPlate(name + ".jpg", priority);
+  if (pendingArt.get(i) === level) pendingArt.delete(i);
+  if (artLevel[i] >= level) return;
   if (!image) {
     failedPlates.add(i);
     return;
   }
+  failedPlates.delete(i);
+  artLevel[i] = level;
   paintPlate(i, image);
   for (const el of $$(`[data-art="${i}"]`)) {
     el.style.backgroundImage = `url("${image.src}")`;
@@ -709,14 +729,37 @@ async function upgradePlate(i) {
 }
 
 async function loadArt() {
-  // Only embedded JPEGs are needed to start 3D. Late downloads stay useful.
   await Promise.all(PREVIEWS.map(async (src, i) => {
     const preview = await loadPlate(src, "high");
-    if (preview) paintPlate(i, preview);
+    if (preview && !artLevel[i]) paintPlate(i, preview);
   }));
-  // Nearest frames in the opening view first. Each painting updates independently.
-  for (const i of [0, 8, 7, 1, 6, 2, 5, 3, 4]) upgradePlate(i);
-  addEventListener("online", () => failedPlates.forEach(upgradePlate));
+  addEventListener("online", () => failedPlates.forEach(i => upgradePlate(i)));
+}
+
+async function fillWalls() {
+  // Keep bandwidth available for the selected work and avoid nine parallel decodes.
+  const queue = [0, 4, 8, 3, 7, 2, 6, 1, 5];
+  async function next() {
+    while (queue.length) await upgradePlate(queue.shift(), 1);
+  }
+  await Promise.all([next(), next()]);
+}
+
+let lastCheck = 0;
+function sharpenNearby() {
+  if (performance.now() - lastCheck < 180 || S.view !== "gallery") return;
+  lastCheck = performance.now();
+  const point = new THREE.Vector3();
+  const halfHeight = innerHeight * pixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360));
+  for (const mount of mounts) {
+    const i = mount.poem;
+    if (artLevel[i] === 2 || failedPlates.has(i)) continue;
+    mount.paper.getWorldPosition(point);
+    point.applyMatrix4(camera.matrixWorldInverse);
+    if (point.z >= 0 || PH * halfHeight / -point.z <= 432) continue;
+    point.applyMatrix4(camera.projectionMatrix);
+    if (Math.abs(point.x) < 1.25 && Math.abs(point.y) < 1.4) upgradePlate(i);
+  }
 }
 
 /* Wandetikett 640 × 200 */
@@ -1160,6 +1203,7 @@ function onResize() {
   camera.updateProjectionMatrix();
   applyCam();
   renderFrame();
+  sharpenNearby();
 }
 /* ---------- 5 · Kamera und Pose ---------- */
 const POSEW = () => (isSmall()
@@ -1262,6 +1306,7 @@ function loop() {
   }
   applyCam();
   renderFrame();
+  sharpenNearby();
 }
 
 /* ---------- 6 · Strahl und Fokus ---------- */
@@ -1284,7 +1329,7 @@ function findMount(poem, wall, angle) {
 
 function focusOn(data, dur = 0.95, easeName = "glide") {
   if (!data) return;
-  if (failedPlates.has(data.poem)) upgradePlate(data.poem);
+  upgradePlate(data.poem);
   const pose = POSEF(data.wall);
   const thTo = th + wrapPi(data.angle - th);
   const m = data.mesh || findMount(data.poem, data.wall, data.angle);
@@ -1496,32 +1541,6 @@ function paintSheetText() {
   applyFs();
 }
 
-/* ---------- 10 · Schriften ---------- */
-let notoReady = false, notoLoading = null;
-function loadNoto() {
-  if (notoLoading) return notoLoading;
-  notoLoading = new Promise(res => {
-    let done = false;
-    const finish = () => { if (done) return; done = true; notoReady = true; res(); };
-    const l = document.createElement("link");
-    l.rel = "stylesheet";
-    l.href = "https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;500&display=swap";
-    l.onload = async () => {
-      try {
-        await Promise.all([
-          document.fonts.load('400 15px "Noto Serif SC"'),
-          document.fonts.load('500 26px "Noto Serif SC"')
-        ]);
-      } catch (e) {}
-      finish();
-    };
-    l.onerror = finish;
-    document.head.appendChild(l);
-    setTimeout(finish, 4500);
-  });
-  return notoLoading;
-}
-
 /* ---------- 11 · Blatt als ganze Seite ---------- */
 const listEl = $("#list"), guiEl = $("#gui");
 
@@ -1554,13 +1573,12 @@ function openPoemFade(i) {
 }
 
 function openPoem(i, opts = {}) {
-  if (location.protocol !== "file:") loadNoto();
   i = ((i % 9) + 9) % 9;
   hideFloat();
   hoverMount = null;
   S.view = "poem";
   S.fromList = !!(opts.fromList || listEl.classList.contains("open"));
-  if (failedPlates.has(i)) upgradePlate(i);
+  upgradePlate(i);
   selectPoem(i);
   syncChrome();
   openSheet(true);
@@ -1945,22 +1963,9 @@ async function boot() {
   $("#veil").style.opacity = "0";
   const previewsReady = loadArt();
   const threeP = location.protocol==="file:" ? Promise.resolve(null) : loadThree();
-  // Font loading overlaps image requests instead of adding two serial waits.
-  const fontsP = (async () => {
-    if (!document.fonts) return;
-    try {
-      await Promise.race([document.fonts.ready, wait(1800)]);
-      await Promise.race([Promise.all([
-        document.fonts.load('500 96px "EB Garamond"'),
-        document.fonts.load('38px "EB Garamond"'),
-        document.fonts.load('italic 40px "EB Garamond"'),
-        document.fonts.load('400 28px "EB Garamond"')
-      ]), wait(1600)]);
-    } catch (e) {}
-  })();
-
-  await Promise.all([previewsReady, fontsP]);
-
+  // All text has local serif fallbacks and should never block the scene.
+  await previewsReady;
+  fillWalls();
   fitTitle();
   try { document.fonts.ready.then(fitTitle); } catch (e) {}
   setTimeout(fitTitle, 1200);
@@ -1984,6 +1989,15 @@ async function boot() {
 function fallback() {
   buildFallback();
   showFallback();
+  if ("IntersectionObserver" in window) {
+    const visible = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) {
+        upgradePlate(Number(entry.target.dataset.art));
+        visible.unobserve(entry.target);
+      }
+    }, {root: fallbackEl});
+    $$(".fbimg").forEach(el => visible.observe(el));
+  }
   // No automatic scene rebuild while the reader is using the fallback.
   // Context restoration is handled above, without replacing the scene.
 }

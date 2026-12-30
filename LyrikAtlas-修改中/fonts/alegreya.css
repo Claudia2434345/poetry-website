@@ -16,3 +16,20 @@
   font-display:swap;
   unicode-range:U+0000-024F,U+0300-052F,U+1E00-1FFF,U+2000-206F,U+20A0-20CF,U+2100-214F,U+2C60-2C7F,U+A720-A7FF;
 }
+/* Common Latin glyphs load first. Other ranges keep the original font. */
+@font-face{
+  font-family:"Atlas Alegreya";
+  src:url("Alegreya-Variable-latin.woff2") format("woff2");
+  font-style:normal;
+  font-weight:400 900;
+  font-display:swap;
+  unicode-range:U+0000-017F,U+0300-036F,U+1E9E,U+2000-206F,U+20AC,U+2190,U+2192;
+}
+@font-face{
+  font-family:"Atlas Alegreya";
+  src:url("Alegreya-Italic-Variable-latin.woff2") format("woff2");
+  font-style:italic;
+  font-weight:400 900;
+  font-display:swap;
+  unicode-range:U+0000-017F,U+0300-036F,U+1E9E,U+2000-206F,U+20AC,U+2190,U+2192;
+}

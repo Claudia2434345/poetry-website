@@ -3,6 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <script>
+    // Begin both downloads while the browser parses the interface.
+    const onlineBuild = location.protocol !== 'file:';
+    if (onlineBuild) {
+      for (const [as, href] of [['script','planet-web.js'], ['fetch','models/planet/avatar_daily.glb']]) {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = as;
+        link.href = href;
+        if (as === 'fetch') link.crossOrigin = 'anonymous';
+        document.head.append(link);
+      }
+    }
+  </script>
   <title>德语诗歌地图 · 3D 星球漫游 · 莱茵秋暮</title>
   <style>
     /* 本地字体：不依赖 Google Fonts 或网络连接；中西文按场景分层。 */
@@ -15,10 +30,14 @@
     @font-face { font-family: "Journey Reading"; src: url("assets/fonts/reading-italic.woff") format("woff"); font-weight:400; font-style:italic; font-display:swap; }
     @font-face { font-family: "Journey Literary"; src: url("assets/fonts/literary-regular.woff") format("woff"); font-weight:400; font-style:normal; font-display:swap; }
     @font-face { font-family: "Journey Literary"; src: url("assets/fonts/literary-bold.woff") format("woff"); font-weight:700; font-style:normal; font-display:swap; }
-    @font-face { font-family: "Journey UI Latin"; src: url("assets/fonts/ui-latin-regular.woff") format("woff"); font-weight:400; font-style:normal; font-display:swap; }
-    @font-face { font-family: "Journey UI Latin"; src: url("assets/fonts/ui-latin-bold.woff") format("woff"); font-weight:700; font-style:normal; font-display:swap; }
+    @font-face { font-family: "Journey UI Latin"; src: url("assets/fonts/ui-latin-regular.woff") format("woff"); font-weight:400; font-style:normal; font-display:swap; unicode-range:U+0000-02FF,U+0300-052F,U+1E00-1FFF,U+2000-2BFF; }
+    @font-face { font-family: "Journey UI Latin"; src: url("assets/fonts/ui-latin-regular-hud.woff2") format("woff2"); font-weight:400; font-style:normal; font-display:swap; unicode-range:U+0000-017F,U+0300-036F,U+1E9E,U+2000-206F,U+20AC,U+2190,U+2192; }
+    @font-face { font-family: "Journey UI Latin"; src: url("assets/fonts/ui-latin-bold.woff") format("woff"); font-weight:700; font-style:normal; font-display:swap; unicode-range:U+0000-02FF,U+0300-052F,U+1E00-1FFF,U+2000-2BFF; }
+    @font-face { font-family: "Journey UI Latin"; src: url("assets/fonts/ui-latin-bold-hud.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:swap; unicode-range:U+0000-017F,U+0300-036F,U+1E9E,U+2000-206F,U+20AC,U+2190,U+2192; }
     @font-face { font-family: "Journey UI"; src: url("assets/fonts/ui-cjk-regular.woff") format("woff"); font-weight:400; font-style:normal; font-display:swap; }
+    @font-face { font-family: "Journey UI"; src: url("assets/fonts/ui-cjk-regular-hud.woff2") format("woff2"); font-weight:400; font-style:normal; font-display:swap; unicode-range:U+4E00,U+4E0B,U+4E16,U+4E2D,U+4E5F,U+4F53,U+4FEE,U+514B,U+5168,U+5170,U+5173,U+5174,U+518C,U+51AF,U+51EF,U+524D,U+52A0,U+52B3,U+52D2,U+5370,U+53EF,U+540E,U+5415,U+56DE,U+56E0,U+56FE,U+5730,U+57CE,U+5821,U+5854,U+585E,U+591A,U+5927,U+592B,U+59C6,U+5BBE,U+5BCC,U+5C0F,U+5C14,U+5DF2,U+5DF4,U+5E02,U+5E03,U+5E15,U+5E2D,U+5EA6,U+5F80,U+5FB7,U+6258,U+63D0,U+6536,U+653E,U+65AF,U+65BD,U+666F,U+66FC,U+672A,U+672C,U+675C,U+6797,U+67CF,U+6839,U+683C,U+6B4C,U+6CD5,U+6D77,U+6D85,U+6E38,U+6F2B,U+7279,U+793A,U+798F,U+7AD9,U+7AE0,U+7B2C,U+7B56,U+7EB3,U+7ED3,U+7EF4,U+7F29,U+80E1,U+827E,U+82CF,U+8377,U+83B1,U+85CF,U+897F,U+89E3,U+8BD7,U+8BFB,U+8D6B,U+8D70,U+8D77,U+8DEF,U+8F7D,U+8FDB,U+91CC,U+91CD,U+9501,U+96C6,U+96F7,U+970D,U+97E6,U+9986,U+9A6C,U+9ECE; }
     @font-face { font-family: "Journey UI"; src: url("assets/fonts/ui-cjk-bold.woff") format("woff"); font-weight:700; font-style:normal; font-display:swap; }
+    @font-face { font-family: "Journey UI"; src: url("assets/fonts/ui-cjk-bold-hud.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:swap; unicode-range:U+4E00,U+4E0B,U+4E16,U+4E2D,U+4E5F,U+4F53,U+4FEE,U+514B,U+5168,U+5170,U+5173,U+5174,U+518C,U+51AF,U+51EF,U+524D,U+52A0,U+52B3,U+52D2,U+5370,U+53EF,U+540E,U+5415,U+56DE,U+56E0,U+56FE,U+5730,U+57CE,U+5821,U+5854,U+585E,U+591A,U+5927,U+592B,U+59C6,U+5BBE,U+5BCC,U+5C0F,U+5C14,U+5DF2,U+5DF4,U+5E02,U+5E03,U+5E15,U+5E2D,U+5EA6,U+5F80,U+5FB7,U+6258,U+63D0,U+6536,U+653E,U+65AF,U+65BD,U+666F,U+66FC,U+672A,U+672C,U+675C,U+6797,U+67CF,U+6839,U+683C,U+6B4C,U+6CD5,U+6D77,U+6D85,U+6E38,U+6F2B,U+7279,U+793A,U+798F,U+7AD9,U+7AE0,U+7B2C,U+7B56,U+7EB3,U+7ED3,U+7EF4,U+7F29,U+80E1,U+827E,U+82CF,U+8377,U+83B1,U+85CF,U+897F,U+89E3,U+8BD7,U+8BFB,U+8D6B,U+8D70,U+8D77,U+8DEF,U+8F7D,U+8FDB,U+91CC,U+91CD,U+9501,U+96C6,U+96F7,U+970D,U+97E6,U+9986,U+9A6C,U+9ECE; }
 
     /* ============ 独立版自带的基础层（原来在 css/style.css 里的这一小部分） ============ */
     :root {
@@ -301,13 +320,13 @@
       position: relative; width: min(880px, 96vw, calc(100vh - 24px));
       width: min(880px, 96vw, calc(100dvh - 24px));
       aspect-ratio: 1; border-radius: 3.4%;
-      background: #f3e3cd url("assets/bookplate-background.webp") center/100% 100% no-repeat;
+      background: #f3e3cd center/100% 100% no-repeat;
       box-shadow: 0 28px 85px rgba(0,0,0,.55),0 3px 16px rgba(24,13,5,.32);
       opacity: 0; transform: translateY(10px) scale(.985);
       transition: transform .46s cubic-bezier(.2,.8,.24,1), opacity .38s ease;
       isolation: isolate;
     }
-    #book.open .book-panel { opacity: 1; transform: none; }
+    #book.open .book-panel { background-image:url("assets/bookplate-background.webp"); opacity: 1; transform: none; }
     #bookClose {
       position: absolute; top: 4.6%; right: 5.4%; width: 5.6%; aspect-ratio: 1;
       display: grid; place-items: center; padding: 0; border-radius: 50%;
@@ -390,6 +409,10 @@
     #loadingPercent {font-family:var(--font-sans);font-size:11px;font-variant-numeric:tabular-nums;letter-spacing:.035em;color:#b7a586}
     #loadingTrack {position:relative;height:3px;width:100%;border-radius:999px;overflow:hidden;background:rgba(225,210,182,.12)}
     #loadingFill {height:100%;width:0%;border-radius:inherit;background:linear-gradient(90deg,#9f8254,#e5c68f);transition:width .24s cubic-bezier(.2,.7,.3,1)}
+    #loading:has([aria-valuenow="0"]) #loadingPercent{visibility:hidden}
+    #loadingTrack[aria-valuenow="0"] #loadingFill{width:32%;animation:prepare 1.35s ease-in-out alternate infinite}
+    @keyframes prepare{from{transform:translateX(0)}to{transform:translateX(210%)}}
+    @media(prefers-reduced-motion:reduce){#loadingTrack[aria-valuenow="0"] #loadingFill{animation:none}}
     #loading.done {opacity:0;pointer-events:none}
     #loading.failed .ld-shell {width:min(410px,86vw)}
     #loading.failed .ld-label {justify-content:center;text-align:center}
@@ -470,10 +493,15 @@ function showRoute(){
 const sceneCanvas=document.getElementById('scene');
 sceneCanvas.addEventListener('webglcontextcreationerror',()=>setTimeout(showRoute,0));
 sceneCanvas.addEventListener('webglcontextlost',showRoute);
-window.addEventListener('error',e=>{if(e.filename&&e.filename.includes('planet-local.js'))showRoute()});
+window.addEventListener('error',e=>{if(e.filename&&/planet-(local|web)\.js/.test(e.filename))showRoute()});
 new MutationObserver(([change])=>{if(change.target.classList.contains('failed'))showRoute()}).observe(document.getElementById('loading'),{attributes:true,attributeFilter:['class']});
 setTimeout(()=>{if(!document.getElementById('loading')?.classList.contains('done'))showRoute()},45000);
 </script>
-<script defer src="planet-local.js" onerror="showRoute()"></script>
+<script>
+const game = document.createElement('script');
+game.src = onlineBuild ? 'planet-web.js' : 'planet-local.js';
+game.onerror = showRoute;
+document.head.append(game);
+</script>
 </body>
 </html>

@@ -1,5 +1,4 @@
-@import "landscape.css";
-@import "fonts/alegreya.css";
+:root{--landscape:url("landscape.jpg")}
 
 /* ==========================================================================
    LyrikAtlas · 视觉系统

@@ -8,9 +8,21 @@
 <title>LyrikAtlas · 德语诗歌数字档案馆</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 44'%3E%3Cpath d='M25 20V2M21 20 17 5M17 21 9 9M13 22 3 15M29 20 33 5M33 21 41 9M37 22 47 15M2 23Q14 23 25 31Q36 23 48 23M2 28Q14 28 25 36Q36 28 48 28M2 33Q14 33 25 41Q36 33 48 33' fill='none' stroke='%239c3925' stroke-width='2.4'/%3E%3C/svg%3E">
 <link rel="preload" as="image" href="home-hero/sky-preview.webp" fetchpriority="high">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fonts/alegreya.css?v=2">
+<link rel="stylesheet" href="style.css?v=2">
 <link rel="stylesheet" href="home-hero/sky-tear.css">
 
+<script>
+  // Keep local-file support without sending the embedded 1.5 MB bundle online.
+  const textures = document.createElement('script');
+  textures.src = 'home-hero/' + (location.protocol === 'file:' ? 'offline.js' : 'sky-textures.js?v=2');
+  const sky = document.createElement('script');
+  sky.src = 'home-hero/sky-tear.js?v=2';
+  textures.async = sky.async = false;
+  document.head.append(textures);
+  document.addEventListener('DOMContentLoaded', () => document.head.append(sky));
+</script>
+<link rel="preload" as="script" href="home-hero/sky-tear.js?v=2">
 </head>
 <body data-page="index">
 <style>
@@ -83,13 +95,6 @@ html:has(#opening[open]){overflow:hidden}
   <span class="home-hero__hint" aria-hidden="true">点击任意处进入诗歌互动体验馆</span>
 </a>
 </main>
-<script>
-for(const file of [location.protocol==='file:'?'offline.js':'sky-textures.js','sky-tear.js']){
- const script=document.createElement('script');
- script.async=false;
- script.src='home-hero/'+file;
- document.head.appendChild(script);
-}
-</script>
+
 </body>
 </html>

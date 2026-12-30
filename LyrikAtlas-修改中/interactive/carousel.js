@@ -53,3 +53,39 @@
   addEventListener('resize', center);
   center();
 })();
+
+// Only prefetch a chosen experience on sustained hover or keyboard focus.
+// Browsers can reuse these same-origin responses on navigation.
+(() => {
+  const connection = navigator.connection;
+  if (location.protocol === 'file:' || connection?.saveData ||
+      (connection?.effectiveType && connection.effectiveType !== '4g') ||
+      !document.createElement('link').relList.supports?.('prefetch')) return;
+  const warmed = new Set();
+  const scripts = { planet: 'planet-web.js', sandbox: 'gallery.js?v=2', gallery: 'three.module.min.js' };
+  let timer;
+  function warm(card) {
+    if (document.hidden || warmed.has(card.href)) return;
+    warmed.add(card.href);
+    const game = card.getAttribute('href').split('/')[1];
+    const files = [card.href];
+    if (scripts[game]) files.push(new URL(scripts[game], card.href).href);
+    for (const href of files) {
+      const link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.href = href;
+      document.head.append(link);
+    }
+  }
+  const cancel = () => clearTimeout(timer);
+  for (const card of document.querySelectorAll('.card')) {
+    const schedule = () => {
+      cancel();
+      timer = setTimeout(() => warm(card), 220);
+    };
+    card.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') schedule(); });
+    card.addEventListener('pointerleave', cancel);
+    card.addEventListener('focus', schedule);
+    card.addEventListener('blur', cancel);
+  }
+})();
