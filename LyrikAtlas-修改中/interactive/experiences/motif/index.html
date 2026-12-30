@@ -182,7 +182,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 @media(max-width:820px){#desc{display:block;overflow:visible}#card{max-height:36vh}#grid{max-height:60vh;overflow:auto}}
 #grid{max-height:65vh;overflow:auto}
 #hp,#save,[data-p="sav"]{display:none!important}body{background:#d9d0c5 center/cover var(--object0)}
-#still{position:fixed;inset:0;pointer-events:none;background-repeat:no-repeat;background-color:#d9d0c5}
+#still,.departing{position:fixed;inset:0;pointer-events:none;background-repeat:no-repeat;background-color:#d9d0c5}
 body:not(.live) :is(#turn,#dusk,#light,.cutout){visibility:hidden}
 body.live #still{visibility:hidden;transition:visibility 0s .4s}
 @media(prefers-reduced-motion:no-preference){
@@ -987,7 +987,7 @@ const segs=Array.from({length:3},()=>({u:null}));
 let clipQueue=Promise.resolve();
 function loadClip(i){
  const s=segs[i];
- if(location.protocol!=='file:'){s.u=new URL('walk-'+i+'-'+FW+'.mp4',location.href).href;return Promise.resolve()}
+ if(location.protocol!=='file:'){s.u=new URL('walk-'+i+'-'+FW+'.mp4?v=4',location.href).href;return Promise.resolve()}
  if(s.loading)return s.loading;
  return s.loading=clipQueue=clipQueue.catch(()=>{}).then(()=>new Promise((resolve,reject)=>{
   const script=document.createElement('script');script.src='w'+i+'.js';script.async=true;
@@ -1004,9 +1004,13 @@ function next(){if(!canFilm||running>=2)return;const i=order.find(i=>segs[i].st=
   Promise.all([loadClip(i),workerURL()]).then(([,url])=>startClip(i,url)).catch(()=>{s.st=3;running--;dirty=true;next()});next()}
 function startClip(i,wurl){const s=segs[i];
   const w=new Worker(wurl);let timer=setTimeout(()=>w.onerror(),60000);w.onmessage=e=>{const m=e.data;if(m.n){s.n=m.n;s.ix=[...Array(m.n).keys()].filter(k=>!SKIP.includes(k)&&!(s.loop&&k===m.n-1))}
-    if(m.blob){s.fr[m.i]=m.blob;dirty=true}if(m.done||m.err){if(m.err)console.warn('clip',i,m.err);s.st=m.done?2:3;clearTimeout(timer);w.terminate();running--;marks();next()}};
+    if(m.blob){
+      s.fr[m.i]=m.blob
+      if(m.i<8&&(!tw||tw.seg===i))want(i,m.i)
+      if(tw?.seg===i)dirty=true
+    }if(m.done||m.err){if(m.err)console.warn('clip',i,m.err);s.st=m.done?2:3;clearTimeout(timer);w.terminate();running--;marks();next()}};
   w.onerror=()=>{clearTimeout(timer);s.st=3;running--;w.terminate();next()};w.postMessage({url:s.u,W:FW,H:FH});s.u=null;next()}
-// Queue footage only for a requested transition.
+// Explicit navigation takes priority over speculative decoding.
 function prio(i){
  if(!canFilm||i===3)return
  if(i===0&&!cuts.length)cuts.push(img('cut1.jpg'),img('cut2.jpg'))
@@ -1017,7 +1021,7 @@ function prio(i){
 const bmp=new Map();
 function want(s,i){const S=segs[s];if(!S||!S.fr[i])return;const k=s+':'+i;if(bmp.has(k)){const b=bmp.get(k);bmp.delete(k);bmp.set(k,b);return b.b}
   const o={b:null};bmp.set(k,o);createImageBitmap(S.fr[i]).then(b=>{if(bmp.get(k)===o){o.b=b;dirty=true}else b.close()}).catch(()=>bmp.delete(k));
-  while(bmp.size>48){const[f,v]=bmp.entries().next().value;bmp.delete(f);v.b&&v.b.close()}}
+  while(bmp.size>(compactFilm?16:22)){const[f,v]=bmp.entries().next().value;bmp.delete(f);v.b&&v.b.close()}}
 /* stills: first paint and fallback */
 const stills=[];
 /* ---------- state ---------- */
@@ -1031,15 +1035,39 @@ function view(){const k=opt.par?1.035:1,w=Math.max(W,H*16/9*(W<=820&&H>W?.715:1)
   x=clamp(x,W-w,0);y=H>h?-.048*h:clamp(y,H-h,0);return V={x,y,w,h}}
 function frameOf(){
  if(!tw||tw.ph!==1)return [-1,0]
+ if(tw.bridge)return [4,tw.f]
  let s=tw.seg,p=tw.dir>0?tw.f:1-tw.f
  if(s===3)return [3,p]
  let ix=segs[s].ix;return [s,ix[Math.round(clamp(p)*(ix.length-1))]]
 }
-function loadSide(n,a){
+function loadSide(n,a,priority='high'){
  const list=X[n].views
- if(list[a])return
- ensureImage(list,a,P+(n+1)+(a?'Right45':'Left45')+'.webp','high')
+ if(list[a]){
+  if(priority==='high')list[a].fetchPriority='high'
+  return
+ }
+ ensureImage(list,a,P+(n+1)+(a?'Right45':'Left45')+'.webp',priority)
   .then(()=>{dirty=true},()=>{list[a]=list[1];dirty=true})
+}
+// The original three camera views share the same registered case. Ease only
+// the contents from one view to the next, keeping the glass and room fixed.
+let turning=null,lookIndex=-1,lookAngle=1
+function drawView(a){
+ const now=performance.now(), k=at%4
+ if(tw||reduce||lookIndex!==at){
+  turning=null;lookIndex=at;lookAngle=a
+ }else if(lookAngle!==a){
+  turning={from:lookAngle,since:now}
+  lookAngle=a
+ }
+ if(!turning){scene(cx,halls[k],at,null,a);return}
+ const t=clamp((now-turning.since)/175),p=t*t*(3-2*t)
+ scene(cx,halls[k],at,null,turning.from)
+ cx.save();cx.scale(2,2);cx.globalAlpha=p
+ paintExhibit(cx,at,a,anchor[k],anchorY[k],1)
+ cx.restore()
+ if(t>=1)turning=null
+ dirty=true
 }
 function draw(){
  let v=view(),[s,f]=frameOf(),n=tw?Math.min(at,at+tw.dir):at
@@ -1049,70 +1077,167 @@ function draw(){
  if(a!==1)loadSide(at,a)
  let b=X[at].views[a]
  if(!b.naturalWidth||b===X[at].views[1])a=1
- scene(cx,halls[at%4],at,null,a)
+ drawView(a)
  if(!tw&&showing===at&&pin<0&&last!==X[at].views[a].src){
  last=X[at].views[a].src;$('#pic i').style.backgroundImage=stillImage(at,a);$('#tag').textContent=['左侧','正面','右侧'][a]
  }
+ }else if(s===4){
+ passage(cx)
  }else if(s===3){
  if(Math.abs(at-tw.to)===11&&tw.hop===1)n=11;doorway(cx,n,f)
  }else{
- let b=want(s,f);if(b){scene(cx,b,n,f,1);tw.wait=0}else{dirty=true;tw.wait=(tw.wait||0)+1;if(tw.wait>18){tw.wait=0;tw.f+=1/Math.max(1,segs[s].ix.length)}}
+ const b=want(s,f)
+ if(b){scene(cx,b,n,f,1);tw.wait=0}
+ else{
+  dirty=true;tw.wait=(tw.wait||0)+1
+  if(tw.wait>30||segs[s].st===3){tw.wait=0;tw.bridge=true;tw.f=0}
+ }
  let ix=segs[s].ix,j=ix.indexOf(f);for(let i=1;i<=9;i++)want(s,ix[clamp(j+tw.dir*i,0,ix.length-1)])
  }
  cx.restore();floorExtension(cx,v)
 }
 
 /* ---------- walking between vitrines ---------- */
-let navigationRequest=0;
+let navigationRequest=0, startup
+function primeWalk(i,dir=1){
+ if(!canFilm||i===3)return
+ prio(i);next()
+ const s=segs[i]
+ if(!s.ix.length)return
+ for(let k=0;k<8;k++)want(i,s.ix[dir>0?k:s.ix.length-1-k])
+}
+// Decode the case in front, both side views and the next step before a click.
+// Three shared clips serve all rooms. Once the visitor starts walking,
+// keep one extra stop ahead so rapid taps don't outrun the next download.
+function prepareStop(n){
+ if(!started||limited||document.hidden)return
+ const target=(n+1)%12
+ loadExhibit(target,'low').catch(()=>{})
+ loadSide(n,0,'low');loadSide(n,2,'low')
+ primeWalk(n%4)
+}
+function changePoster(n,dir){
+ const poster=$('#still')
+ const old=poster.cloneNode(false)
+ old.removeAttribute('id')
+ old.className='departing'
+ poster.after(old)
+ closePin();stopTalk()
+ at=n;rot=vel=0;spin=null
+ showStill()
+ if(reduce)old.remove()
+ else{
+  const fade=old.animate([{opacity:1},{opacity:0,transform:'translateX('+(-dir*4)+'%) scale(1.09)'}],
+    {duration:600,easing:'cubic-bezier(.3,0,.2,1)'})
+  fade.onfinish=fade.oncancel=()=>old.remove()
+ }
+ startup=startMuseum()
+}
+// Render each case separately from its room for a short depth transition when
+// jumping across the map, or if video decoding is unavailable on this device.
+function passage(c){
+ const p=tw.f*tw.f*(3-2*tw.f)
+ const blend=clamp((p-.25)/.50)
+ function layer(n,x,alpha){
+  if(!alpha)return
+  const k=n%4,depth=Math.abs(x),zoom=1+.17*depth
+  c.save();c.globalAlpha=alpha
+  c.translate(960+tw.dir*x*124,540-14*depth)
+  c.scale(zoom,zoom);c.translate(-960,-540)
+  c.drawImage(halls[k],0,0,1920,1080)
+  c.scale(2,2)
+  paintExhibit(c,n,1,anchor[k]+tw.dir*x*108,anchorY[k]+8*depth,1+.15*depth)
+  c.restore()
+ }
+ if(blend<1)layer(at,-p,1)
+ layer(tw.to,1-p,blend)
+}
 async function go(n){
  n=(n+12)%12
  if(tw){tw.then=n;return}
  const request=++navigationRequest
- if(!started){
-  closePin()
-  at=n;rot=vel=0
-  showStill()
-  return startMuseum()
- }
  if(n===at){closePin();return}
- const wrap=Math.abs(n-at)===11,dir=(n>at?1:-1)*(wrap?-1:1),seg=wrap?3:Math.min(at,at+dir)%4
- // Only the target and the exhibits actually passed during the walk are needed.
- const hops=wrap?1:Math.abs(n-at)
- const pending=setTimeout(()=>{if(request===navigationRequest)toast('正在加载展品…')},550)
- try{
-  await loadExhibit(n)
- }catch(error){
-  if(request===navigationRequest)toast('展品图片暂时无法加载，请再试一次')
-  return
- }finally{clearTimeout(pending)}
+ const wrap=Math.abs(n-at)===11,dir=(n>at?1:-1)*(wrap?-1:1)
+ const hops=wrap?1:Math.abs(n-at),seg=wrap?3:Math.min(at,at+dir)%4
+ // A tap while the opening textures decode is still a request to walk.
+ // Keep the static reading mode available if the connection has stalled.
+ if(!started){
+  await Promise.race([startup,new Promise(resolve=>setTimeout(resolve,850))])
+  if(request!==navigationRequest)return
+  if(!started)return changePoster(n,dir)
+ }
+ if(hops===1)primeWalk(seg,dir)
+ const target=loadExhibit(n).then(()=>true,()=>false)
+ const pending=setTimeout(()=>{if(request===navigationRequest)toast('正在加载展品…')},650)
+ const loaded=await target
+ clearTimeout(pending)
  if(request!==navigationRequest)return
- // A gallery or map jump only needs the destination, even across rooms.
- const walk=canFilm&&hops===1
+ if(!loaded){toast('展品图片暂时无法加载，请再试一次');return}
  closePin();stopTalk()
- if(!walk){
-  at=n;rot=vel=0;spin=null;fill();marks();dirty=true
-  if(!reduce)cv.animate([{opacity:.65},{opacity:1}],{duration:300})
+ spin=null;vel=0
+ if(reduce){
+  at=n;rot=0;fill();marks();dirty=true;prepareStop(at)
   return
  }
- prio(seg);next()
-  const r=((rot%1)+1)%1,back=r>.5?1-r:-r;spin=null;vel=0;
-  tw={to:n,dir,seg,ph:0,f:0,r0:rot,r1:rot+back,dur:Math.abs(back)*1.1+.01,hop:wrap?1:Math.abs(n-at)};
-  document.body.classList.add('walk');$('#hint').classList.add('off');fill(true);marks()}
+ const r=((rot%1)+1)%1,back=r>.5?1-r:-r
+ tw={to:n,dir,seg,ph:0,f:0,r0:rot,r1:rot+back,dur:Math.abs(back)*1.1+.01,
+     hop:hops,bridge:hops!==1||(!canFilm&&seg!==3),buffer:0}
+ document.body.classList.add('walk');$('#hint').classList.add('off')
+ fill(true);marks()
+}
+function beginWalk(){
+ const s=segs[tw.seg]
+ if(!tw.bridge&&s){
+  const forward=tw.dir>0
+  const first=s.ix[forward?0:s.ix.length-1]
+  // Forward motion only needs a short lead. Reverse motion needs the end.
+  const lead=forward?s.ix[17]:s.ix[s.ix.length-1]
+  const ready=s.fr[lead]&&want(tw.seg,first)
+  if(!ready&&s.st!==3&&tw.buffer<1.65){
+   if(s.fr[first])primeWalk(tw.seg,tw.dir)
+   prog(s.n?s.fr.length/s.n:0)
+   return
+  }
+  if(!ready)tw.bridge=true
+ }
+ tw.ph=1;tw.f=0;prog(-1);marks()
+ if(!tw.bridge){
+  prepareStop(tw.to)
+  if(!limited&&tw.dir>0&&tw.to%4===1&&connection?.effectiveType!=='3g'){
+   loadExhibit((tw.to+2)%12,'low').catch(()=>{})
+   primeWalk(2)
+  }
+ }
+}
 function step(dt){
   tmx+=(mx0-tmx)*Math.min(1,dt*6);tmy+=(my0-tmy)*Math.min(1,dt*6);
   if(Math.abs(tmx-mx)+Math.abs(tmy-my)>.0005){mx=tmx;my=tmy;dirty=true;if(opt.par){document.documentElement.style.setProperty('--mx',mx.toFixed(4));document.documentElement.style.setProperty('--my',my.toFixed(4))}}
-  if(tw){dirty=true;
-    if(tw.ph===0){tw.f+=dt/tw.dur;rot=mix(tw.r0,tw.r1,ease(clamp(tw.f)));if(tw.f>=1){rot=0;if(!canFilm||(tw.seg!==3&&segs[tw.seg].st===3)){arrive();return}tw.ph=.5}}
-    if(tw.ph===.5&&tw.seg===3&&canFilm){tw.ph=1;tw.f=0}if(tw.ph===.5&&!canFilm){arrive();return}if(tw.ph===.5){const S=segs[tw.seg];if(S.st===1&&(tw.buffer=(tw.buffer||0)+dt)>1.2){arrive();return}prog(S.n?S.fr.filter(Boolean).length/S.n:0);if(S.st===2){let ix=S.ix;for(let k=0;k<9;k++)want(tw.seg,ix[tw.dir>0?k:ix.length-1-k]);if(!want(tw.seg,ix[tw.dir>0?0:ix.length-1])&&(tw.delay=(tw.delay||0)+dt)<.8)return;tw.ph=1;tw.f=0;prog(-1);marks()}else if(S.st===3){arrive();return}}
-    if(tw.ph===1&&!tw.wait){tw.f+=dt/(tw.hop>1?1.25:2.1);if(tw.f>=1)arrive()}
+  if(tw){
+    dirty=true
+    if(tw.ph===0){
+      tw.f+=dt/tw.dur
+      rot=mix(tw.r0,tw.r1,ease(clamp(tw.f)))
+      if(tw.f>=1){rot=0;tw.ph=.5}
+    }
+    if(tw.ph===.5){tw.buffer+=dt;beginWalk()}
+    if(tw.ph===1&&!tw.wait){
+      tw.f+=dt/(tw.bridge?.94:2.1)
+      if(tw.f>=1)arrive()
+    }
   }else{
     if(spin){spin.f+=dt/spin.dur;rot=mix(spin.a,spin.b,ease(clamp(spin.f)));dirty=true;if(spin.f>=1){rot=Math.round(rot);spin=null}}
     else if(!dragging&&Math.abs(vel)>.002){rot=clamp(rot+vel*dt,-.125,.125);vel*=Math.pow(.04,dt);dirty=true}
     else if(opt.auto&&!dragging&&pin<0&&(idle+=dt)>2.5){rot=.125*Math.sin((idle-2.5)*.7);dirty=true}
-  }}
-function arrive(){const t=tw;at=(at+t.dir+12)%12;rot=0;tw=null;prog(-1);
-  if(at!==t.to){const n=t.to;tw=null;const dir=n>at?1:-1,seg=Math.min(at,at+dir)%4;tw={to:n,dir,seg,ph:.5,f:0,hop:2,then:t.then};prio(seg);next();fill(true);return}
-  document.body.classList.remove('walk');fill();marks();dirty=true;if(t.then!==undefined&&t.then!==at)go(t.then)}
+  }
+}
+function arrive(){
+ const t=tw
+ at=t.to;rot=0;tw=null;prog(-1)
+ document.body.classList.remove('walk')
+ fill();marks();dirty=true
+ if(t.then!==undefined&&t.then!==at)go(t.then)
+ else prepareStop(at)
+}
 function prog(f){const p=$('#prog');p.classList.toggle('on',f>=0);if(f>=0)p.style.transform='scaleX('+f.toFixed(3)+')'}
 
 /* ---------- content ---------- */
@@ -1336,9 +1461,15 @@ async function startMuseum(){
    document.body.classList.add('live')
    paintDetail()
    requestAnimationFrame(frame)
-   // Only warm the adjacent room when the visitor signals intent.
+   // Reserve the initial bandwidth for the current case on a direct visit.
+   prepareStop(at)
+   // Directional intent can also prepare the previous room.
    for(const [id,dir] of [['#nx',1],['#pv',-1],['#nextb',1]]){
-    const warm=()=>{if(!limited&&!tw)loadExhibit((at+dir+12)%12,'low').catch(()=>{})}
+    const warm=()=>{if(!limited&&!tw){
+      const to=(at+dir+12)%12
+      loadExhibit(to,'low').catch(()=>{})
+      primeWalk((dir===1?at:to)%4,dir)
+    }}
     $(id).addEventListener('pointerenter',warm)
     $(id).addEventListener('focus',warm)
    }
@@ -1347,9 +1478,10 @@ async function startMuseum(){
   if(version===loadVersion&&!started)document.body.dataset.still='true'
  }
 }
-addEventListener('online',()=>{if(!started)startMuseum()})
+addEventListener('online',()=>{if(!started)startup=startMuseum();else prepareStop(at)})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)prepareStop(at)})
 showStill()
-startMuseum()
+startup=startMuseum()
 window.__atrium={go,get at(){return at},get rot(){return rot},set rot(v){rot=v;dirty=true},get busy(){return!!tw},segs,openPin,closePin,pop,front,step,draw,place,opt};
 </script>
 </body>

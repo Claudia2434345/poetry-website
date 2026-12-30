@@ -114,32 +114,6 @@ html:has(#opening[open]){overflow:hidden}
 </a>
 </main>
 
-<script>
-  // The hall is the primary destination. Warm just its page and one matching
-  // room background after the home artwork has had first use of the network.
-  (() => {
-    const network = navigator.connection;
-    if (location.protocol === 'file:' || network?.saveData ||
-        (network?.effectiveType && network.effectiveType !== '4g')) return;
-    let warmed = false;
-    function prepareHall() {
-      if (warmed || document.hidden) return;
-      warmed = true;
-      const compact = matchMedia('(max-width:839px)').matches;
-      const image = new Image();
-      image.fetchPriority = 'low';
-      image.src = 'interactive/assets/record-room' + (compact ? '-small' : '') + '.webp';
-      const page = document.createElement('link');
-      page.rel = 'prefetch';
-      page.href = 'interactive/index.html';
-      document.head.append(page);
-    }
-    addEventListener('load', () => setTimeout(prepareHall, 1600), {once:true});
-    document.querySelectorAll('a[href="interactive/index.html"]').forEach(link => {
-      link.addEventListener('focus', prepareHall);
-      link.addEventListener('pointerdown', prepareHall);
-    });
-  })();
-</script>
+<script async src="interactive/prepare.js?v=4"></script>
 </body>
 </html>
